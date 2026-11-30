@@ -151,6 +151,41 @@
   }
   .accept-btn:disabled{ opacity:.5; cursor:default; }
 
+
+  /* টাকা উত্তোলন */
+  button.outline{
+    width:100%; padding:12px; border-radius:9px; background:transparent; color:var(--accent);
+    border:1.5px solid var(--accent); font:inherit; font-weight:600; font-size:.97rem; cursor:pointer;
+  }
+  button.outline:hover{ background:var(--surface); }
+  .seg{ display:flex; gap:8px; margin-bottom:12px; }
+  .seg button{
+    flex:1; padding:10px; border-radius:9px; border:1.5px solid var(--border); background:var(--bg);
+    color:var(--fg); font:inherit; font-weight:600; cursor:pointer;
+  }
+  .seg button[aria-pressed="true"]{ border-color:var(--accent); background:var(--surface); color:var(--accent); }
+  .sub-title{ font-size:.9rem; font-weight:600; margin:18px 0 10px; }
+  .sub-title:first-of-type{ margin-top:0; }
+  .acc{
+    display:flex; align-items:center; gap:10px; padding:10px 12px; border:1.5px solid var(--border);
+    border-radius:10px; background:var(--bg); cursor:pointer; min-width:0;
+  }
+  .acc[aria-checked="true"]{ border-color:var(--accent); background:var(--surface); }
+  .acc .radio{ width:16px; height:16px; border-radius:50%; border:2px solid var(--border); flex:none; }
+  .acc[aria-checked="true"] .radio{ border-color:var(--accent); background:radial-gradient(var(--accent) 45%, transparent 50%); }
+  .acc .info{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .acc .info b{ font-size:.95rem; }
+  .acc .info span{ font-size:.82rem; color:var(--muted); }
+  .acc .del{ background:none; border:none; color:var(--danger); font:inherit; font-size:.8rem; cursor:pointer; padding:6px; }
+  .badge.no{ background:var(--danger-bg); color:var(--danger); }
+  .badge.no .dot{ background:var(--danger); }
+  .amt{ font-weight:700; }
+  .row-btns{ display:flex; gap:6px; }
+  .reject-btn{
+    padding:6px 11px; border-radius:7px; border:1px solid var(--danger); background:transparent; color:var(--danger);
+    font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap;
+  }
+
   .empty{ color:var(--muted); font-size:.9rem; padding:8px 0; }
   .admin-login{ display:flex; flex-direction:column; gap:10px; margin-top:12px; }
   .foot{ text-align:center; }
@@ -203,6 +238,49 @@
     <ul class="items" id="mine-list"></ul>
   </div>
 
+
+  <!-- টাকা উত্তোলন (গেস্ট) -->
+  <div id="wd-wrap" hidden>
+    <button class="outline" id="wd-open" type="button">💸 টাকা উত্তোলন</button>
+
+    <div class="card" id="wd-card" hidden style="margin-top:14px">
+      <div class="card-head">
+        <h2>টাকা উত্তোলন<small>আগে বিকাশ/নগদ নম্বর যোগ করুন, তারপর রিকুয়েস্ট পাঠান</small></h2>
+        <button class="link" id="wd-close" type="button">বন্ধ</button>
+      </div>
+
+      <div class="sub-title">১. অ্যাকাউন্ট যোগ করুন</div>
+      <div class="seg" id="method-seg">
+        <button type="button" data-m="bkash" aria-pressed="true">বিকাশ</button>
+        <button type="button" data-m="nagad" aria-pressed="false">নগদ</button>
+      </div>
+      <div class="field">
+        <label for="acc-number">অ্যাকাউন্ট নম্বর</label>
+        <input type="text" id="acc-number" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="14" autocomplete="off">
+      </div>
+      <button class="primary" id="acc-add" type="button">অ্যাকাউন্ট যোগ করুন</button>
+      <div class="msg" id="acc-msg" role="status" aria-live="polite"></div>
+
+      <div class="sub-title">২. টাকা উত্তোলনের রিকুয়েস্ট</div>
+      <div id="acc-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px" role="radiogroup"></div>
+      <div class="empty" id="acc-empty">এখনো কোনো অ্যাকাউন্ট যোগ করা হয়নি।</div>
+      <div class="field">
+        <label for="wd-amount">টাকার পরিমাণ (৳)</label>
+        <input type="text" id="wd-amount" placeholder="যেমন: 500" inputmode="numeric" autocomplete="off">
+      </div>
+      <button class="primary" id="wd-send" type="button" disabled>রিকুয়েস্ট পাঠান</button>
+      <div class="msg" id="wd-msg" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="card" id="wd-list-card" hidden style="margin-top:14px">
+      <div class="card-head">
+        <h2>আপনার উত্তোলন রিকুয়েস্ট<small id="wd-sub"></small></h2>
+        <span class="count" id="wd-count">0</span>
+      </div>
+      <ul class="items" id="wd-list"></ul>
+    </div>
+  </div>
+
   <!-- এডমিন প্যানেল -->
   <div class="card" id="admin-card" hidden>
     <div class="card-head">
@@ -225,6 +303,22 @@
     </div>
   </div>
 
+
+  <!-- এডমিন: উত্তোলন রিকুয়েস্ট -->
+  <div class="card" id="admin-wd-card" hidden>
+    <div class="card-head">
+      <h2>উত্তোলন রিকুয়েস্ট<small>পেমেন্ট পাঠানোর পর "পেইড" চাপুন</small></h2>
+      <span class="count" id="awd-count">0</span>
+    </div>
+    <div class="admin-wrap">
+      <table>
+        <thead><tr><th>মাধ্যম</th><th>নম্বর</th><th>টাকা</th><th>অবস্থা</th><th></th></tr></thead>
+        <tbody id="awd-rows"></tbody>
+      </table>
+      <div class="empty" id="awd-empty" hidden>কোনো উত্তোলন রিকুয়েস্ট নেই।</div>
+    </div>
+  </div>
+
   <!-- এডমিন লগইন -->
   <div class="foot" id="admin-entry">
     <button class="link" id="admin-open" type="button">এডমিন লগইন</button>
@@ -240,7 +334,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getFirestore, collection, doc, addDoc, updateDoc, onSnapshot, query, orderBy, where, serverTimestamp
+  getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -523,15 +617,258 @@ function renderAdmin(qs){
   $('st-ok').textContent = bn(ok);
 }
 
+/* ============ টাকা উত্তোলন ============ */
+const MIN_WITHDRAW = 50;   // সর্বনিম্ন পরিমাণ (rules-এও একই সংখ্যা রাখবেন)
+const METHOD_NAME = { bkash:'বিকাশ', nagad:'নগদ' };
+const en = (v) => String(v).replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^\d]/g, '');
+
+const wdWrap = $('wd-wrap'), wdCard = $('wd-card'), wdListCard = $('wd-list-card');
+const accMsg = $('acc-msg'), wdMsg = $('wd-msg');
+const adminWdCard = $('admin-wd-card');
+
+let method = 'bkash', selAcc = null;
+const myAccs = {}, myWds = {};
+let accUnsub = null, wdUnsub = null, adminWdUnsub = null;
+
+$('wd-open').addEventListener('click', () => {
+  wdCard.hidden = !wdCard.hidden;
+  if (!wdCard.hidden) wdCard.scrollIntoView({ behavior:'smooth', block:'nearest' });
+});
+$('wd-close').addEventListener('click', () => { wdCard.hidden = true; });
+
+$('method-seg').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-m]');
+  if (!b) return;
+  method = b.dataset.m;
+  $('method-seg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+
+function stopWd(){
+  [accUnsub, wdUnsub].forEach(u => u && u());
+  accUnsub = wdUnsub = null;
+  Object.keys(myAccs).forEach(k => delete myAccs[k]);
+  Object.keys(myWds).forEach(k => delete myWds[k]);
+  selAcc = null;
+  renderAccs(); renderWds();
+}
+function startWd(uid){
+  stopWd();
+  accUnsub = onSnapshot(query(collection(db, 'payAccounts'), where('ownerUid', '==', uid)), (qs) => {
+    Object.keys(myAccs).forEach(k => delete myAccs[k]);
+    qs.docs.forEach(d => { myAccs[d.id] = d.data(); });
+    if (!myAccs[selAcc]) selAcc = Object.keys(myAccs)[0] || null;
+    renderAccs();
+  }, () => {});
+  wdUnsub = onSnapshot(query(collection(db, 'withdrawals'), where('ownerUid', '==', uid)), (qs) => {
+    Object.keys(myWds).forEach(k => delete myWds[k]);
+    qs.docs.forEach(d => { myWds[d.id] = d.data(); });
+    renderWds();
+  }, () => {});
+}
+
+function sortedIds(obj){
+  const t = (d) => (d.createdAt && d.createdAt.toMillis) ? d.createdAt.toMillis() : Infinity;
+  return Object.keys(obj).sort((x, y) => t(obj[y]) - t(obj[x]));
+}
+
+function renderAccs(){
+  const list = $('acc-list');
+  list.innerHTML = '';
+  const ids = sortedIds(myAccs);
+  $('acc-empty').hidden = ids.length > 0;
+  ids.forEach((id) => {
+    const a = myAccs[id];
+    const row = document.createElement('div');
+    row.className = 'acc';
+    row.setAttribute('role', 'radio');
+    row.setAttribute('tabindex', '0');
+    row.setAttribute('aria-checked', String(id === selAcc));
+    row.innerHTML = '<span class="radio"></span><span class="info"><b></b><span></span></span>';
+    row.querySelector('b').textContent = METHOD_NAME[a.method] || a.method;
+    row.querySelector('.info span').textContent = a.number;
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'del'; del.textContent = 'মুছুন';
+    del.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      try { await deleteDoc(doc(db, 'payAccounts', id)); } catch(err){}
+    });
+    row.appendChild(del);
+    const pick = () => { selAcc = id; renderAccs(); };
+    row.addEventListener('click', pick);
+    row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pick(); } });
+    list.appendChild(row);
+  });
+  $('wd-send').disabled = !selAcc;
+}
+
+function wdBadge(status){
+  const b = makeBadge('waiting');
+  b.classList.remove('wait');
+  const label = b.querySelector('.label');
+  if (status === 'paid'){ b.classList.add('ok'); label.textContent = 'পেইড'; }
+  else if (status === 'rejected'){ b.classList.add('no'); label.textContent = 'বাতিল'; }
+  else { b.classList.add('wait'); label.textContent = 'পেন্ডিং'; }
+  return b;
+}
+
+function renderWds(){
+  const ids = sortedIds(myWds);
+  wdListCard.hidden = ids.length === 0;
+  $('wd-count').textContent = bn(ids.length);
+  $('wd-sub').textContent = 'মোট ' + bn(ids.length) + 'টি রিকুয়েস্ট পাঠানো হয়েছে';
+  const ul = $('wd-list');
+  ul.innerHTML = '';
+  ids.forEach((id) => {
+    const d = myWds[id];
+    const li = document.createElement('li');
+    li.className = 'item';
+    const top = document.createElement('div');
+    top.className = 'item-top';
+    const amt = document.createElement('span');
+    amt.className = 'item-email amt';
+    amt.textContent = '৳ ' + bn(d.amount);
+    top.appendChild(amt);
+    top.appendChild(wdBadge(d.status));
+    const meta = document.createElement('div');
+    meta.className = 'item-meta';
+    const a = document.createElement('span');
+    a.textContent = (METHOD_NAME[d.method] || d.method) + ' · ' + d.number;
+    const t = document.createElement('span');
+    t.textContent = fmtTime(d.createdAt);
+    meta.appendChild(a); meta.appendChild(t);
+    li.appendChild(top); li.appendChild(meta);
+    ul.appendChild(li);
+  });
+}
+
+$('acc-add').addEventListener('click', async () => {
+  clearMsg(accMsg);
+  const user = auth && auth.currentUser;
+  if (!db || !user){ showMsg(accMsg, 'error', 'সংযোগ তৈরি হচ্ছে, একটু পর আবার চেষ্টা করুন।'); return; }
+  const number = en($('acc-number').value);
+  if (!/^01[3-9]\d{8}$/.test(number)){
+    showMsg(accMsg, 'error', 'সঠিক ১১ ডিজিটের নম্বর দিন (যেমন 01712345678)।'); return;
+  }
+  if (Object.values(myAccs).some(a => a.method === method && a.number === number)){
+    showMsg(accMsg, 'error', 'এই নম্বরটি আগেই যোগ করা আছে।'); return;
+  }
+  const btn = $('acc-add');
+  btn.disabled = true;
+  try {
+    const ref = await addDoc(collection(db, 'payAccounts'), {
+      method, number, ownerUid: user.uid, createdAt: serverTimestamp()
+    });
+    selAcc = ref.id;
+    $('acc-number').value = '';
+    showMsg(accMsg, 'success', METHOD_NAME[method] + ' অ্যাকাউন্ট যোগ হয়েছে ✓');
+  } catch (err) {
+    showMsg(accMsg, 'error', 'যোগ করা যায়নি। আবার চেষ্টা করুন।');
+  } finally { btn.disabled = false; }
+});
+
+$('wd-send').addEventListener('click', async () => {
+  clearMsg(wdMsg);
+  const user = auth && auth.currentUser;
+  if (!db || !user) return;
+  const acc = myAccs[selAcc];
+  if (!acc){ showMsg(wdMsg, 'error', 'আগে একটি অ্যাকাউন্ট যোগ করে বেছে নিন।'); return; }
+  const amount = parseInt(en($('wd-amount').value), 10);
+  if (!amount || amount < MIN_WITHDRAW){
+    showMsg(wdMsg, 'error', 'সর্বনিম্ন ৳ ' + bn(MIN_WITHDRAW) + ' উত্তোলন করা যাবে।'); return;
+  }
+  const hasPending = Object.values(myWds).some(w => w.status === 'pending' && w.number === acc.number && w.amount === amount);
+  if (hasPending){ showMsg(wdMsg, 'error', 'একই রিকুয়েস্ট ইতিমধ্যে পেন্ডিং আছে।'); return; }
+
+  const firstApp = Object.values(myData)[0];
+  const btn = $('wd-send');
+  btn.disabled = true; btn.textContent = 'পাঠানো হচ্ছে…';
+  try {
+    await addDoc(collection(db, 'withdrawals'), {
+      method: acc.method,
+      number: acc.number,
+      amount,
+      status: 'pending',
+      applicantEmail: firstApp ? firstApp.email : '',
+      ownerUid: user.uid,
+      createdAt: serverTimestamp()
+    });
+    $('wd-amount').value = '';
+    showMsg(wdMsg, 'success', 'রিকুয়েস্ট এডমিনের কাছে পাঠানো হয়েছে ✓');
+  } catch (err) {
+    showMsg(wdMsg, 'error', 'পাঠানো যায়নি। আবার চেষ্টা করুন।');
+  } finally {
+    btn.disabled = !selAcc; btn.textContent = 'রিকুয়েস্ট পাঠান';
+  }
+});
+
+/* এডমিনের উত্তোলন তালিকা */
+function renderAdminWd(qs){
+  const body = $('awd-rows');
+  body.innerHTML = '';
+  let pending = 0;
+  $('awd-empty').hidden = !qs.empty;
+  qs.docs.forEach((d) => {
+    const w = d.data() || {};
+    if (w.status === 'pending') pending++;
+    const tr = document.createElement('tr');
+
+    const t1 = document.createElement('td');
+    t1.textContent = METHOD_NAME[w.method] || w.method;
+    tr.appendChild(t1);
+
+    const t2 = document.createElement('td');
+    t2.textContent = w.number;
+    if (w.applicantEmail){
+      const sm = document.createElement('div');
+      sm.style.cssText = 'font-size:.75rem;color:var(--muted);max-width:150px;overflow:hidden;text-overflow:ellipsis';
+      sm.textContent = w.applicantEmail;
+      t2.appendChild(sm);
+    }
+    tr.appendChild(t2);
+
+    const t3 = document.createElement('td');
+    t3.className = 'amt'; t3.textContent = '৳ ' + bn(w.amount);
+    tr.appendChild(t3);
+
+    const t4 = document.createElement('td');
+    t4.appendChild(wdBadge(w.status));
+    tr.appendChild(t4);
+
+    const t5 = document.createElement('td');
+    if (w.status === 'pending'){
+      const box = document.createElement('div');
+      box.className = 'row-btns';
+      const mk = (cls, txt, st) => {
+        const b = document.createElement('button');
+        b.className = cls; b.textContent = txt;
+        b.addEventListener('click', async () => {
+          box.querySelectorAll('button').forEach(x => x.disabled = true);
+          try { await updateDoc(doc(db, 'withdrawals', d.id), { status: st }); }
+          catch (err) { box.querySelectorAll('button').forEach(x => x.disabled = false); }
+        });
+        return b;
+      };
+      box.appendChild(mk('accept-btn', 'পেইড', 'paid'));
+      box.appendChild(mk('reject-btn', 'বাতিল', 'rejected'));
+      t5.appendChild(box);
+    }
+    tr.appendChild(t5);
+    body.appendChild(tr);
+  });
+  $('awd-count').textContent = bn(pending);
+}
+
 /* ---------- লগইন অবস্থা: গেস্ট (অ্যানোনিমাস) বা এডমিন ---------- */
 let adminUnsub = null;
 if (auth){
   onAuthStateChanged(auth, (user) => {
     if (adminUnsub){ adminUnsub(); adminUnsub = null; }
+    if (adminWdUnsub){ adminWdUnsub(); adminWdUnsub = null; }
 
     // কেউ লগইন না থাকলে স্বয়ংক্রিয়ভাবে গেস্ট আইডি তৈরি
     if (!user){
-      adminCard.hidden = true; adminEntry.hidden = false;
+      adminCard.hidden = true; adminWdCard.hidden = true; adminEntry.hidden = false;
+      wdWrap.hidden = true; stopWd();
       signInAnonymously(auth).catch(() => {
         showMsg(formMsg, 'error', 'গেস্ট সংযোগ তৈরি করা যায়নি — Firebase Authentication-এ Anonymous চালু করুন।');
       });
@@ -540,8 +877,9 @@ if (auth){
 
     // গেস্ট
     if (user.isAnonymous){
-      adminCard.hidden = true; adminEntry.hidden = false;
-      startMine(user.uid);
+      adminCard.hidden = true; adminWdCard.hidden = true; adminEntry.hidden = false;
+      wdWrap.hidden = false;
+      startMine(user.uid); startWd(user.uid);
       return;
     }
 
@@ -552,8 +890,10 @@ if (auth){
       signOut(auth);
       return;
     }
-    stopMine();
-    adminCard.hidden = false; adminEntry.hidden = true;
+    stopMine(); stopWd();
+    wdWrap.hidden = true;
+    adminCard.hidden = false; adminWdCard.hidden = false; adminEntry.hidden = true;
+    adminWdUnsub = onSnapshot(query(collection(db, 'withdrawals'), orderBy('createdAt', 'desc')), renderAdminWd, () => {});
     adminUnsub = onSnapshot(query(collection(db, 'signups'), orderBy('createdAt', 'desc')), renderAdmin, () => {
       adminEmpty.hidden = false;
       adminEmpty.textContent = 'তালিকা লোড করা যায়নি — Firestore rules দেখুন।';
