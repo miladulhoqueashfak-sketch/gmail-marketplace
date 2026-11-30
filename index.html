@@ -1,17 +1,20 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>সদস্য নিবন্ধন</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  /*
-    লেআউট: কেন্দ্রীভূত একটি কার্ড — উপরে নিবন্ধন ফর্ম, নিচে নিজের আবেদনের অবস্থা;
-    এডমিনের জন্য আলাদা তালিকা নিচে যুক্ত হয় (শুধু admin/owner দেখবে)।
-  */
   :root{
     --bg:#f4f6f8; --surface:#ffffff; --border:#dde3e8;
     --fg:#17222b; --muted:#5b6b78;
     --accent:#2c6e5e; --accent-fg:#ffffff;
     --wait-bg:#fff4e0; --wait-fg:#8a5a00; --wait-dot:#e8a33d;
     --ok-bg:#e3f5ea; --ok-fg:#1c6b43; --ok-dot:#2fa360;
-    --danger:#b3432b;
+    --danger:#b3432b; --danger-bg:#fbe9e4;
     --shadow: 0 1px 2px rgba(23,34,43,.06), 0 8px 24px rgba(23,34,43,.06);
     color-scheme: light;
   }
@@ -22,7 +25,7 @@
       --accent:#5fcbac; --accent-fg:#0c1a16;
       --wait-bg:#3a2d10; --wait-fg:#f0c477; --wait-dot:#e8a33d;
       --ok-bg:#143321; --ok-fg:#8fe0b5; --ok-dot:#2fa360;
-      --danger:#ff9478;
+      --danger:#ff9478; --danger-bg:#3a1d16;
       --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
       color-scheme: dark;
     }
@@ -33,50 +36,61 @@
     --accent:#5fcbac; --accent-fg:#0c1a16;
     --wait-bg:#3a2d10; --wait-fg:#f0c477; --wait-dot:#e8a33d;
     --ok-bg:#143321; --ok-fg:#8fe0b5; --ok-dot:#2fa360;
-    --danger:#ff9478;
+    --danger:#ff9478; --danger-bg:#3a1d16;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
     color-scheme: dark;
   }
 
-  @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
-
   *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
   body{
-    background:var(--bg); color:var(--fg);
+    margin:0; background:var(--bg); color:var(--fg);
     font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;
     padding-left:max(16px, env(safe-area-inset-left,0px));
     padding-right:max(16px, env(safe-area-inset-right,0px));
-    padding-block:32px;
+    padding-top:max(28px, env(safe-area-inset-top,0px));
+    padding-bottom:max(40px, env(safe-area-inset-bottom,0px));
   }
-  .wrap{ max-width:640px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }
+  .wrap{ max-width:640px; margin:0 auto; display:flex; flex-direction:column; gap:18px; }
 
   .masthead{ display:flex; flex-direction:column; gap:4px; }
   .masthead h1{ font-size:1.5rem; font-weight:700; margin:0; letter-spacing:-0.01em; }
-  .masthead p{ margin:0; color:var(--muted); font-size:.92rem; }
+  .masthead p{ margin:0; color:var(--muted); font-size:.92rem; line-height:1.5; }
 
   .card{
     background:var(--surface); border:1px solid var(--border); border-radius:14px;
-    box-shadow:var(--shadow); padding:22px; min-width:0;
+    box-shadow:var(--shadow); padding:20px; min-width:0;
   }
-  .card h2{ margin:0 0 14px; font-size:1.05rem; font-weight:600; }
-  .card h2 small{ display:block; font-weight:400; color:var(--muted); font-size:.82rem; margin-top:2px; }
+  .card-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+  .card h2{ margin:0; font-size:1.05rem; font-weight:600; }
+  .card h2 small{ display:block; font-weight:400; color:var(--muted); font-size:.82rem; margin-top:2px; line-height:1.4; }
+
+  .count{
+    flex:none; min-width:34px; height:34px; padding:0 10px; border-radius:999px;
+    background:var(--accent); color:var(--accent-fg); font-weight:700; font-size:.95rem;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
 
   label{ display:block; font-size:.85rem; color:var(--muted); margin:0 0 6px; }
   .field{ margin-bottom:14px; }
   input[type=email], input[type=password], input[type=text]{
     width:100%; padding:11px 13px; border-radius:9px; border:1px solid var(--border);
-    background:var(--bg); color:var(--fg); font:inherit; font-size:.95rem;
+    background:var(--bg); color:var(--fg); font:inherit; font-size:1rem;
   }
-  input:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+  input:focus-visible, button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 
   .pw-row{ position:relative; }
-  .pw-row input{ padding-right:68px; }
+  .pw-row input{ padding-right:72px; }
   .pw-toggle{
     position:absolute; right:6px; top:50%; transform:translateY(-50%);
-    background:none; border:none; color:var(--accent); font:inherit; font-size:.8rem;
+    background:none; border:none; color:var(--accent); font:inherit; font-size:.82rem;
     cursor:pointer; padding:6px 8px; border-radius:6px;
   }
-  .pw-toggle:hover{ background:var(--bg); }
+  .pw-toggle:hover{ background:var(--surface); }
+
+  .strength{ height:4px; border-radius:4px; background:var(--border); margin-top:8px; overflow:hidden; }
+  .strength i{ display:block; height:100%; width:0; background:var(--danger); transition:width .2s, background .2s; }
+  .strength-text{ font-size:.78rem; color:var(--muted); margin-top:5px; min-height:1.1em; }
 
   button.primary{
     width:100%; padding:12px; border:none; border-radius:9px;
@@ -84,21 +98,34 @@
     cursor:pointer;
   }
   button.primary:disabled{ opacity:.6; cursor:default; }
-  button.primary:hover:not(:disabled){ filter:brightness(1.05); }
-
-  .hint{ font-size:.8rem; color:var(--muted); margin-top:10px; }
-  .error{ font-size:.85rem; color:var(--danger); margin-top:10px; display:none; }
-
-  .status-row{
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    padding:14px 16px; border:1px solid var(--border); border-radius:10px; background:var(--bg);
-    min-width:0;
+  button.primary:hover:not(:disabled){ filter:brightness(1.06); }
+  button.link{
+    background:none; border:none; color:var(--accent); font:inherit; font-size:.85rem;
+    cursor:pointer; padding:4px 0; text-decoration:underline; text-underline-offset:3px;
   }
-  .status-email{ font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .msg{ font-size:.86rem; margin-top:12px; padding:10px 12px; border-radius:9px; display:none; line-height:1.45; }
+  .msg.error{ display:block; color:var(--danger); background:var(--danger-bg); }
+  .msg.success{ display:block; color:var(--ok-fg); background:var(--ok-bg); }
+
+  /* জমার তালিকা */
+  .items{ display:flex; flex-direction:column; gap:10px; margin:0; padding:0; list-style:none; }
+  .item{
+    border:1px solid var(--border); border-radius:10px; background:var(--bg);
+    padding:12px 14px; display:flex; flex-direction:column; gap:8px; min-width:0;
+  }
+  .item.fresh{ border-color:var(--accent); animation:pop .5s ease-out; }
+  @keyframes pop{ from{ transform:scale(.97); opacity:.4; } to{ transform:none; opacity:1; } }
+  @media (prefers-reduced-motion: reduce){ .item.fresh{ animation:none; } }
+  .item-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+  .item-email{ font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item-meta{ display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:.82rem; color:var(--muted); flex-wrap:wrap; }
+  .item-pw{ display:flex; align-items:center; gap:8px; min-width:0; }
+  .item-pw code{ font-family:inherit; letter-spacing:.08em; word-break:break-all; color:var(--fg); }
 
   .badge{
-    display:inline-flex; align-items:center; gap:7px; padding:5px 12px; border-radius:999px;
-    font-size:.82rem; font-weight:600; white-space:nowrap;
+    display:inline-flex; align-items:center; gap:7px; padding:4px 11px; border-radius:999px;
+    font-size:.8rem; font-weight:600; white-space:nowrap; flex:none;
   }
   .badge .dot{ width:7px; height:7px; border-radius:50%; }
   .badge.wait{ background:var(--wait-bg); color:var(--wait-fg); }
@@ -106,28 +133,36 @@
   .badge.ok{ background:var(--ok-bg); color:var(--ok-fg); }
   .badge.ok .dot{ background:var(--ok-dot); }
 
+  /* এডমিন */
+  .stats{ display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .stat{ flex:1 1 90px; border:1px solid var(--border); background:var(--bg); border-radius:10px; padding:10px 12px; }
+  .stat b{ display:block; font-size:1.25rem; }
+  .stat span{ font-size:.78rem; color:var(--muted); }
+
   table{ width:100%; border-collapse:collapse; font-size:.9rem; }
   th,td{ text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:middle; }
-  th{ color:var(--muted); font-weight:600; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
-  td.email-cell{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  th{ color:var(--muted); font-weight:600; font-size:.8rem; }
+  td.email-cell{ max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .admin-wrap{ overflow-x:auto; }
 
   .accept-btn{
     padding:6px 13px; border-radius:7px; border:none; background:var(--accent); color:var(--accent-fg);
     font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap;
   }
-  .accept-btn:hover{ filter:brightness(1.05); }
   .accept-btn:disabled{ opacity:.5; cursor:default; }
 
   .empty{ color:var(--muted); font-size:.9rem; padding:8px 0; }
+  .admin-login{ display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+  .foot{ text-align:center; }
   [hidden]{ display:none!important; }
 
   @media (max-width:480px){
-    .wrap{ gap:16px; }
     .card{ padding:16px; }
-    th:nth-child(3), td:nth-child(3){ display:none; } /* hide password col on phones, shown via row toggle instead not needed */
+    .wrap{ gap:14px; }
   }
 </style>
+</head>
+<body>
 
 <div class="wrap">
   <div class="masthead">
@@ -135,12 +170,15 @@
     <p>জিমেইল ও পাসওয়ার্ড দিয়ে আবেদন করুন — এডমিন যাচাই করার পর অবস্থা পরিবর্তন হবে।</p>
   </div>
 
+  <!-- আবেদন ফর্ম -->
   <div class="card">
-    <h2>আবেদন ফর্ম<small>একবার জমা দিলে পরে এখান থেকেই আপডেট করা যাবে</small></h2>
-    <form id="signup-form">
+    <div class="card-head">
+      <h2>আবেদন ফর্ম<small>জমা দিলে নিচে আপনার আবেদন দেখা যাবে</small></h2>
+    </div>
+    <form id="signup-form" novalidate>
       <div class="field">
         <label for="email">জিমেইল</label>
-        <input type="email" id="email" required placeholder="you@gmail.com" autocomplete="email">
+        <input type="email" id="email" required placeholder="you@gmail.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
       </div>
       <div class="field">
         <label for="password">পাসওয়ার্ড</label>
@@ -148,22 +186,34 @@
           <input type="password" id="password" required placeholder="পাসওয়ার্ড লিখুন" autocomplete="new-password">
           <button type="button" class="pw-toggle" id="pw-toggle">দেখুন</button>
         </div>
+        <div class="strength"><i id="strength-bar"></i></div>
+        <div class="strength-text" id="strength-text"></div>
       </div>
       <button type="submit" class="primary" id="submit-btn">জমা দিন</button>
-      <div class="error" id="form-error"></div>
+      <div class="msg" id="form-msg" role="status" aria-live="polite"></div>
     </form>
   </div>
 
-  <div class="card" id="status-card" hidden>
-    <h2>আপনার আবেদনের অবস্থা</h2>
-    <div class="status-row">
-      <span class="status-email" id="status-email"></span>
-      <span class="badge" id="status-badge"><span class="dot"></span><span class="label"></span></span>
+  <!-- আমার জমা দেওয়া আবেদন -->
+  <div class="card" id="mine-card" hidden>
+    <div class="card-head">
+      <h2>আপনার জমা দেওয়া আবেদন<small id="mine-sub"></small></h2>
+      <span class="count" id="mine-count">0</span>
     </div>
+    <ul class="items" id="mine-list"></ul>
   </div>
 
+  <!-- এডমিন প্যানেল -->
   <div class="card" id="admin-card" hidden>
-    <h2>এডমিন প্যানেল<small>সকল আবেদন — অনুমোদন দিলে ওয়েটিং বদলে এক্সেপ্ট হবে</small></h2>
+    <div class="card-head">
+      <h2>এডমিন প্যানেল<small>সকল আবেদন — এক্সেপ্ট করলে ওয়েটিং বদলে এক্সেপ্ট হবে</small></h2>
+      <button class="link" id="admin-logout" type="button">বের হন</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="st-total">0</b><span>মোট আবেদন</span></div>
+      <div class="stat"><b id="st-wait">0</b><span>ওয়েটিং</span></div>
+      <div class="stat"><b id="st-ok">0</b><span>এক্সেপ্ট</span></div>
+    </div>
     <div class="admin-wrap">
       <table>
         <thead>
@@ -174,167 +224,342 @@
       <div class="empty" id="admin-empty" hidden>এখনো কোনো আবেদন জমা পড়েনি।</div>
     </div>
   </div>
+
+  <!-- এডমিন লগইন -->
+  <div class="foot" id="admin-entry">
+    <button class="link" id="admin-open" type="button">এডমিন লগইন</button>
+    <form class="admin-login" id="admin-form" hidden novalidate>
+      <input type="email" id="admin-email" placeholder="এডমিন ইমেইল" autocomplete="username">
+      <input type="password" id="admin-pass" placeholder="এডমিন পাসওয়ার্ড" autocomplete="current-password">
+      <button type="submit" class="primary" id="admin-btn">লগইন</button>
+      <div class="msg" id="admin-msg"></div>
+    </form>
+  </div>
 </div>
 
-<script>
-(function(){
-  const form = document.getElementById('signup-form');
-  const emailEl = document.getElementById('email');
-  const pwEl = document.getElementById('password');
-  const pwToggle = document.getElementById('pw-toggle');
-  const submitBtn = document.getElementById('submit-btn');
-  const formError = document.getElementById('form-error');
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, doc, addDoc, updateDoc, onSnapshot, query, orderBy, where, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getAuth, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-  const statusCard = document.getElementById('status-card');
-  const statusEmail = document.getElementById('status-email');
-  const statusBadge = document.getElementById('status-badge');
+/* ============================================================
+   ১) এখানে আপনার Firebase কনফিগ বসান (Parcel Bazar-এ যেটা ব্যবহার করেন সেটাই)
+   ২) ADMIN_EMAILS-এ এডমিনের ইমেইল দিন (Firebase Authentication-এ এই ইমেইল দিয়ে ইউজার থাকতে হবে)
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+const ADMIN_EMAILS = ["admin@gmail.com"];
 
-  const adminCard = document.getElementById('admin-card');
-  const adminRows = document.getElementById('admin-rows');
-  const adminEmpty = document.getElementById('admin-empty');
+const $ = (id) => document.getElementById(id);
+const form = $('signup-form'), emailEl = $('email'), pwEl = $('password'), pwToggle = $('pw-toggle');
+const submitBtn = $('submit-btn'), formMsg = $('form-msg');
+const mineCard = $('mine-card'), mineList = $('mine-list'), mineCount = $('mine-count'), mineSub = $('mine-sub');
+const adminCard = $('admin-card'), adminRows = $('admin-rows'), adminEmpty = $('admin-empty');
+const adminEntry = $('admin-entry'), adminForm = $('admin-form'), adminMsg = $('admin-msg');
 
-  pwToggle.addEventListener('click', () => {
-    const show = pwEl.type === 'password';
-    pwEl.type = show ? 'text' : 'password';
-    pwToggle.textContent = show ? 'লুকান' : 'দেখুন';
+/* ---------- ছোট সহায়ক ফাংশন ---------- */
+function showMsg(el, type, text){
+  el.className = 'msg ' + type;
+  el.textContent = text;
+}
+function clearMsg(el){ el.className = 'msg'; el.textContent = ''; }
+
+const bn = (n) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+
+function fmtTime(ts){
+  if (!ts) return 'এইমাত্র';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleString('bn-BD', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' });
+}
+
+function renderBadge(el, status){
+  el.classList.remove('wait','ok');
+  const label = el.querySelector('.label');
+  if (status === 'accepted'){ el.classList.add('ok'); label.textContent = 'এক্সেপ্ট'; }
+  else { el.classList.add('wait'); label.textContent = 'ওয়েটিং'; }
+}
+function makeBadge(status){
+  const b = document.createElement('span');
+  b.className = 'badge';
+  b.innerHTML = '<span class="dot"></span><span class="label"></span>';
+  renderBadge(b, status);
+  return b;
+}
+
+/* ---------- পাসওয়ার্ড দেখুন / লুকান ও শক্তি ---------- */
+pwToggle.addEventListener('click', () => {
+  const show = pwEl.type === 'password';
+  pwEl.type = show ? 'text' : 'password';
+  pwToggle.textContent = show ? 'লুকান' : 'দেখুন';
+});
+
+const sBar = $('strength-bar'), sText = $('strength-text');
+pwEl.addEventListener('input', () => {
+  const v = pwEl.value;
+  if (!v){ sBar.style.width = '0'; sText.textContent = ''; return; }
+  let score = 0;
+  if (v.length >= 6) score++;
+  if (v.length >= 10) score++;
+  if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+  if (/\d/.test(v) && /[^A-Za-z0-9]/.test(v)) score++;
+  const levels = [
+    ['25%','var(--danger)','দুর্বল পাসওয়ার্ড'],
+    ['25%','var(--danger)','দুর্বল পাসওয়ার্ড'],
+    ['50%','var(--wait-dot)','মোটামুটি'],
+    ['75%','var(--ok-dot)','ভালো'],
+    ['100%','var(--ok-dot)','খুব শক্তিশালী']
+  ];
+  const [w,c,t] = levels[score];
+  sBar.style.width = w; sBar.style.background = c; sText.textContent = t;
+});
+
+/* ---------- Firebase শুরু ---------- */
+let db = null, auth = null;
+const configured = !String(firebaseConfig.apiKey).startsWith('YOUR_');
+if (configured){
+  try {
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    auth = getAuth(app);
+  } catch (e) { db = null; }
+}
+if (!db){
+  showMsg(formMsg, 'error', configured
+    ? 'সার্ভারের সাথে সংযোগ করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।'
+    : 'Firebase কনফিগ বসানো হয়নি — ফাইলের উপরের অংশে firebaseConfig দিন।');
+  submitBtn.disabled = true;
+}
+
+/* ---------- গেস্টের নিজের আবেদন (শুধু নিজের uid-এর ডাটা) ---------- */
+const myData = {};   // id -> ডাটা
+let myUnsub = null;
+let freshId = null;
+
+function stopMine(){
+  if (myUnsub){ myUnsub(); myUnsub = null; }
+  Object.keys(myData).forEach(k => delete myData[k]);
+  renderMine();
+}
+function startMine(uid){
+  stopMine();
+  myUnsub = onSnapshot(query(collection(db, 'signups'), where('ownerUid', '==', uid)), (qs) => {
+    Object.keys(myData).forEach(k => delete myData[k]);
+    qs.docs.forEach(d => { myData[d.id] = d.data(); });
+    renderMine();
+  }, () => {});
+}
+
+function renderMine(){
+  const t = (d) => (d.createdAt && d.createdAt.toMillis) ? d.createdAt.toMillis() : Infinity;
+  const ids = Object.keys(myData).sort((x, y) => t(myData[y]) - t(myData[x]));
+  mineCard.hidden = ids.length === 0;
+  mineCount.textContent = bn(ids.length);
+  mineSub.textContent = ids.length === 1
+    ? 'আপনি ১টি আবেদন জমা দিয়েছেন'
+    : 'আপনি মোট ' + bn(ids.length) + 'টি আবেদন জমা দিয়েছেন';
+  mineList.innerHTML = '';
+  ids.forEach((id) => {
+    const d = myData[id];
+    const li = document.createElement('li');
+    li.className = 'item' + (id === freshId ? ' fresh' : '');
+
+    const top = document.createElement('div');
+    top.className = 'item-top';
+    const em = document.createElement('span');
+    em.className = 'item-email';
+    em.textContent = d.email || '';
+    top.appendChild(em);
+    top.appendChild(makeBadge(d.status));
+
+    const meta = document.createElement('div');
+    meta.className = 'item-meta';
+
+    const pwBox = document.createElement('span');
+    pwBox.className = 'item-pw';
+    const code = document.createElement('code');
+    const real = d.password || '';
+    let shown = false;
+    const mask = () => '•'.repeat(Math.min(real.length, 12));
+    code.textContent = mask();
+    const tg = document.createElement('button');
+    tg.type = 'button'; tg.className = 'link'; tg.textContent = 'দেখুন';
+    tg.addEventListener('click', () => {
+      shown = !shown;
+      code.textContent = shown ? real : mask();
+      tg.textContent = shown ? 'লুকান' : 'দেখুন';
+    });
+    pwBox.appendChild(code); pwBox.appendChild(tg);
+
+    const time = document.createElement('span');
+    time.textContent = fmtTime(d.createdAt);
+
+    meta.appendChild(pwBox); meta.appendChild(time);
+    li.appendChild(top); li.appendChild(meta);
+    mineList.appendChild(li);
   });
+}
 
-  function renderBadge(el, status){
-    const label = el.querySelector('.label');
-    el.classList.remove('wait','ok');
-    if (status === 'accepted'){
-      el.classList.add('ok');
-      label.textContent = 'এক্সেপ্ট';
-    } else {
-      el.classList.add('wait');
-      label.textContent = 'ওয়েটিং';
-    }
+/* ---------- জমা দিন ---------- */
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!db) return;
+  clearMsg(formMsg);
+
+  const user = auth && auth.currentUser;
+  if (!user){
+    showMsg(formMsg, 'error', 'সংযোগ তৈরি হচ্ছে, এক সেকেন্ড পর আবার চেষ্টা করুন।'); return;
   }
 
-  function escapeText(s){
-    const d = document.createElement('div');
-    d.textContent = s == null ? '' : String(s);
-    return d.innerHTML;
+  const email = emailEl.value.trim().toLowerCase();
+  const password = pwEl.value;
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    showMsg(formMsg, 'error', 'সঠিক জিমেইল ঠিকানা লিখুন।'); emailEl.focus(); return;
+  }
+  if (password.length < 6){
+    showMsg(formMsg, 'error', 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'); pwEl.focus(); return;
+  }
+  if (Object.values(myData).some(d => d.email === email)){
+    showMsg(formMsg, 'error', 'এই জিমেইল দিয়ে আপনি আগেই আবেদন করেছেন।'); return;
   }
 
-  async function main(){
-    let db = null, user = null;
-    try { db = await window.claude?.use?.('db'); } catch(e) {}
-    try { user = await window.claude?.use?.('user'); } catch(e) {}
-
-    if (!db || !user) {
-      formError.textContent = 'এই পৃষ্ঠাটি এখন তথ্য সংরক্ষণ করতে পারছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।';
-      formError.style.display = 'block';
-      submitBtn.disabled = true;
-      return;
-    }
-
-    const myId = await user.id();
-    if (!myId) {
-      formError.textContent = 'ফর্ম জমা দিতে হলে সাইন ইন করা প্রয়োজন।';
-      formError.style.display = 'block';
-      submitBtn.disabled = true;
-      return;
-    }
-
-    const myDoc = db.collection('signups').doc(myId);
-
-    // নিজের আবেদনের লাইভ অবস্থা
-    myDoc.onSnapshot((snap) => {
-      if (!snap.exists) { statusCard.hidden = true; return; }
-      const data = snap.data() || {};
-      statusCard.hidden = false;
-      statusEmail.textContent = data.email || '';
-      renderBadge(statusBadge, data.status);
-      if (data.email) emailEl.value = data.email;
-    }, (err) => {
-      // নীরবে উপেক্ষা — ফর্ম তবুও কাজ করবে
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'জমা হচ্ছে…';
+  try {
+    const ref = await addDoc(collection(db, 'signups'), {
+      email,
+      password,
+      status: 'waiting',
+      ownerUid: user.uid,
+      createdAt: serverTimestamp()
     });
+    freshId = ref.id;
+    pwEl.value = '';
+    emailEl.value = '';
+    sBar.style.width = '0'; sText.textContent = '';
+    showMsg(formMsg, 'success', 'আবেদন জমা হয়েছে ✓ নিচে দেখুন — এডমিন এক্সেপ্ট করলে অবস্থা বদলে যাবে।');
+    setTimeout(() => mineCard.scrollIntoView({ behavior:'smooth', block:'nearest' }), 250);
+  } catch (err) {
+    showMsg(formMsg, 'error', 'জমা দেওয়া যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'জমা দিন';
+  }
+});
 
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      formError.style.display = 'none';
-      const email = emailEl.value.trim();
-      const password = pwEl.value;
-      if (!email || !password) return;
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'জমা হচ্ছে…';
-      try {
-        const existing = await myDoc.get();
-        const prevStatus = existing.exists ? (existing.data() || {}).status : null;
-        await myDoc.set({
-          email,
-          password,
-          status: prevStatus === 'accepted' ? 'accepted' : 'waiting',
-          updatedAt: new Date().toISOString()
-        });
-        pwEl.value = '';
-      } catch (err) {
-        formError.textContent = 'জমা দেওয়া যায়নি। আবার চেষ্টা করুন।';
-        formError.style.display = 'block';
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'জমা দিন';
-      }
-    });
+/* ---------- এডমিন ---------- */
+$('admin-open').addEventListener('click', () => {
+  adminForm.hidden = !adminForm.hidden;
+  if (!adminForm.hidden) $('admin-email').focus();
+});
 
-    // এডমিন প্যানেল
-    const canEdit = await user.canEdit();
-    if (canEdit) {
-      adminCard.hidden = false;
-      db.collection('signups').orderBy('updatedAt', 'desc').onSnapshot((qsnap) => {
-        adminRows.innerHTML = '';
-        if (qsnap.empty) { adminEmpty.hidden = false; return; }
-        adminEmpty.hidden = true;
-        qsnap.docs.forEach((doc) => {
-          const data = doc.data() || {};
-          const tr = document.createElement('tr');
+adminForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!auth){ showMsg(adminMsg, 'error', 'Firebase কনফিগ ঠিক নেই।'); return; }
+  clearMsg(adminMsg);
+  const btn = $('admin-btn');
+  btn.disabled = true; btn.textContent = 'অপেক্ষা করুন…';
+  try {
+    await signInWithEmailAndPassword(auth, $('admin-email').value.trim(), $('admin-pass').value);
+    $('admin-pass').value = '';
+  } catch (err) {
+    showMsg(adminMsg, 'error', 'ইমেইল বা পাসওয়ার্ড ভুল।');
+  } finally {
+    btn.disabled = false; btn.textContent = 'লগইন';
+  }
+});
 
-          const tdEmail = document.createElement('td');
-          tdEmail.className = 'email-cell';
-          tdEmail.textContent = data.email || '';
-          tr.appendChild(tdEmail);
+$('admin-logout').addEventListener('click', () => { if (auth) signOut(auth); });
 
-          const tdPw = document.createElement('td');
-          tdPw.textContent = data.password || '';
-          tr.appendChild(tdPw);
+function renderAdmin(qs){
+  adminRows.innerHTML = '';
+  let wait = 0, ok = 0;
+  $('st-total').textContent = bn(qs.size);
+  adminEmpty.hidden = !qs.empty;
+  qs.docs.forEach((d) => {
+    const data = d.data() || {};
+    if (data.status === 'accepted') ok++; else wait++;
 
-          const tdStatus = document.createElement('td');
-          const badge = document.createElement('span');
-          badge.className = 'badge';
-          badge.innerHTML = '<span class="dot"></span><span class="label"></span>';
-          renderBadge(badge, data.status);
-          tdStatus.appendChild(badge);
-          tr.appendChild(tdStatus);
+    const tr = document.createElement('tr');
 
-          const tdAction = document.createElement('td');
-          if (data.status !== 'accepted') {
-            const btn = document.createElement('button');
-            btn.className = 'accept-btn';
-            btn.textContent = 'এক্সেপ্ট করুন';
-            btn.addEventListener('click', async () => {
-              btn.disabled = true;
-              btn.textContent = '...';
-              try {
-                await db.collection('signups').doc(doc.id).update({ status: 'accepted' });
-              } catch (err) {
-                btn.disabled = false;
-                btn.textContent = 'এক্সেপ্ট করুন';
-              }
-            });
-            tdAction.appendChild(btn);
-          }
-          tr.appendChild(tdAction);
+    const tdE = document.createElement('td');
+    tdE.className = 'email-cell'; tdE.textContent = data.email || '';
+    tr.appendChild(tdE);
 
-          adminRows.appendChild(tr);
-        });
-      }, (err) => {
-        adminEmpty.hidden = false;
-        adminEmpty.textContent = 'তালিকা লোড করা যায়নি।';
+    const tdP = document.createElement('td');
+    tdP.textContent = data.password || '';
+    tr.appendChild(tdP);
+
+    const tdS = document.createElement('td');
+    tdS.appendChild(makeBadge(data.status));
+    tr.appendChild(tdS);
+
+    const tdA = document.createElement('td');
+    if (data.status !== 'accepted'){
+      const btn = document.createElement('button');
+      btn.className = 'accept-btn';
+      btn.textContent = 'এক্সেপ্ট করুন';
+      btn.addEventListener('click', async () => {
+        btn.disabled = true; btn.textContent = '...';
+        try { await updateDoc(doc(db, 'signups', d.id), { status: 'accepted' }); }
+        catch (err) { btn.disabled = false; btn.textContent = 'এক্সেপ্ট করুন'; }
       });
+      tdA.appendChild(btn);
     }
-  }
+    tr.appendChild(tdA);
+    adminRows.appendChild(tr);
+  });
+  $('st-wait').textContent = bn(wait);
+  $('st-ok').textContent = bn(ok);
+}
 
-  main();
-})();
+/* ---------- লগইন অবস্থা: গেস্ট (অ্যানোনিমাস) বা এডমিন ---------- */
+let adminUnsub = null;
+if (auth){
+  onAuthStateChanged(auth, (user) => {
+    if (adminUnsub){ adminUnsub(); adminUnsub = null; }
+
+    // কেউ লগইন না থাকলে স্বয়ংক্রিয়ভাবে গেস্ট আইডি তৈরি
+    if (!user){
+      adminCard.hidden = true; adminEntry.hidden = false;
+      signInAnonymously(auth).catch(() => {
+        showMsg(formMsg, 'error', 'গেস্ট সংযোগ তৈরি করা যায়নি — Firebase Authentication-এ Anonymous চালু করুন।');
+      });
+      return;
+    }
+
+    // গেস্ট
+    if (user.isAnonymous){
+      adminCard.hidden = true; adminEntry.hidden = false;
+      startMine(user.uid);
+      return;
+    }
+
+    // ইমেইল দিয়ে লগইন — এডমিন কিনা যাচাই
+    const isAdmin = ADMIN_EMAILS.map(x => x.toLowerCase()).includes((user.email || '').toLowerCase());
+    if (!isAdmin){
+      showMsg(adminMsg, 'error', 'এই অ্যাকাউন্টের এডমিন অনুমতি নেই।');
+      signOut(auth);
+      return;
+    }
+    stopMine();
+    adminCard.hidden = false; adminEntry.hidden = true;
+    adminUnsub = onSnapshot(query(collection(db, 'signups'), orderBy('createdAt', 'desc')), renderAdmin, () => {
+      adminEmpty.hidden = false;
+      adminEmpty.textContent = 'তালিকা লোড করা যায়নি — Firestore rules দেখুন।';
+    });
+  });
+}
 </script>
+</body>
+</html>
