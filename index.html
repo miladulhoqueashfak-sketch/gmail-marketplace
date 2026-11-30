@@ -1,0 +1,340 @@
+<title>সদস্য নিবন্ধন</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /*
+    লেআউট: কেন্দ্রীভূত একটি কার্ড — উপরে নিবন্ধন ফর্ম, নিচে নিজের আবেদনের অবস্থা;
+    এডমিনের জন্য আলাদা তালিকা নিচে যুক্ত হয় (শুধু admin/owner দেখবে)।
+  */
+  :root{
+    --bg:#f4f6f8; --surface:#ffffff; --border:#dde3e8;
+    --fg:#17222b; --muted:#5b6b78;
+    --accent:#2c6e5e; --accent-fg:#ffffff;
+    --wait-bg:#fff4e0; --wait-fg:#8a5a00; --wait-dot:#e8a33d;
+    --ok-bg:#e3f5ea; --ok-fg:#1c6b43; --ok-dot:#2fa360;
+    --danger:#b3432b;
+    --shadow: 0 1px 2px rgba(23,34,43,.06), 0 8px 24px rgba(23,34,43,.06);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#11161b; --surface:#1a2129; --border:#2a333c;
+      --fg:#e9eef2; --muted:#9aa7b2;
+      --accent:#5fcbac; --accent-fg:#0c1a16;
+      --wait-bg:#3a2d10; --wait-fg:#f0c477; --wait-dot:#e8a33d;
+      --ok-bg:#143321; --ok-fg:#8fe0b5; --ok-dot:#2fa360;
+      --danger:#ff9478;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#11161b; --surface:#1a2129; --border:#2a333c;
+    --fg:#e9eef2; --muted:#9aa7b2;
+    --accent:#5fcbac; --accent-fg:#0c1a16;
+    --wait-bg:#3a2d10; --wait-fg:#f0c477; --wait-dot:#e8a33d;
+    --ok-bg:#143321; --ok-fg:#8fe0b5; --ok-dot:#2fa360;
+    --danger:#ff9478;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    color-scheme: dark;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+
+  *{ box-sizing:border-box; }
+  body{
+    background:var(--bg); color:var(--fg);
+    font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;
+    padding-left:max(16px, env(safe-area-inset-left,0px));
+    padding-right:max(16px, env(safe-area-inset-right,0px));
+    padding-block:32px;
+  }
+  .wrap{ max-width:640px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }
+
+  .masthead{ display:flex; flex-direction:column; gap:4px; }
+  .masthead h1{ font-size:1.5rem; font-weight:700; margin:0; letter-spacing:-0.01em; }
+  .masthead p{ margin:0; color:var(--muted); font-size:.92rem; }
+
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    box-shadow:var(--shadow); padding:22px; min-width:0;
+  }
+  .card h2{ margin:0 0 14px; font-size:1.05rem; font-weight:600; }
+  .card h2 small{ display:block; font-weight:400; color:var(--muted); font-size:.82rem; margin-top:2px; }
+
+  label{ display:block; font-size:.85rem; color:var(--muted); margin:0 0 6px; }
+  .field{ margin-bottom:14px; }
+  input[type=email], input[type=password], input[type=text]{
+    width:100%; padding:11px 13px; border-radius:9px; border:1px solid var(--border);
+    background:var(--bg); color:var(--fg); font:inherit; font-size:.95rem;
+  }
+  input:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+
+  .pw-row{ position:relative; }
+  .pw-row input{ padding-right:68px; }
+  .pw-toggle{
+    position:absolute; right:6px; top:50%; transform:translateY(-50%);
+    background:none; border:none; color:var(--accent); font:inherit; font-size:.8rem;
+    cursor:pointer; padding:6px 8px; border-radius:6px;
+  }
+  .pw-toggle:hover{ background:var(--bg); }
+
+  button.primary{
+    width:100%; padding:12px; border:none; border-radius:9px;
+    background:var(--accent); color:var(--accent-fg); font:inherit; font-weight:600; font-size:.97rem;
+    cursor:pointer;
+  }
+  button.primary:disabled{ opacity:.6; cursor:default; }
+  button.primary:hover:not(:disabled){ filter:brightness(1.05); }
+
+  .hint{ font-size:.8rem; color:var(--muted); margin-top:10px; }
+  .error{ font-size:.85rem; color:var(--danger); margin-top:10px; display:none; }
+
+  .status-row{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:14px 16px; border:1px solid var(--border); border-radius:10px; background:var(--bg);
+    min-width:0;
+  }
+  .status-email{ font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .badge{
+    display:inline-flex; align-items:center; gap:7px; padding:5px 12px; border-radius:999px;
+    font-size:.82rem; font-weight:600; white-space:nowrap;
+  }
+  .badge .dot{ width:7px; height:7px; border-radius:50%; }
+  .badge.wait{ background:var(--wait-bg); color:var(--wait-fg); }
+  .badge.wait .dot{ background:var(--wait-dot); }
+  .badge.ok{ background:var(--ok-bg); color:var(--ok-fg); }
+  .badge.ok .dot{ background:var(--ok-dot); }
+
+  table{ width:100%; border-collapse:collapse; font-size:.9rem; }
+  th,td{ text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  th{ color:var(--muted); font-weight:600; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
+  td.email-cell{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .admin-wrap{ overflow-x:auto; }
+
+  .accept-btn{
+    padding:6px 13px; border-radius:7px; border:none; background:var(--accent); color:var(--accent-fg);
+    font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap;
+  }
+  .accept-btn:hover{ filter:brightness(1.05); }
+  .accept-btn:disabled{ opacity:.5; cursor:default; }
+
+  .empty{ color:var(--muted); font-size:.9rem; padding:8px 0; }
+  [hidden]{ display:none!important; }
+
+  @media (max-width:480px){
+    .wrap{ gap:16px; }
+    .card{ padding:16px; }
+    th:nth-child(3), td:nth-child(3){ display:none; } /* hide password col on phones, shown via row toggle instead not needed */
+  }
+</style>
+
+<div class="wrap">
+  <div class="masthead">
+    <h1>সদস্য নিবন্ধন</h1>
+    <p>জিমেইল ও পাসওয়ার্ড দিয়ে আবেদন করুন — এডমিন যাচাই করার পর অবস্থা পরিবর্তন হবে।</p>
+  </div>
+
+  <div class="card">
+    <h2>আবেদন ফর্ম<small>একবার জমা দিলে পরে এখান থেকেই আপডেট করা যাবে</small></h2>
+    <form id="signup-form">
+      <div class="field">
+        <label for="email">জিমেইল</label>
+        <input type="email" id="email" required placeholder="you@gmail.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="password">পাসওয়ার্ড</label>
+        <div class="pw-row">
+          <input type="password" id="password" required placeholder="পাসওয়ার্ড লিখুন" autocomplete="new-password">
+          <button type="button" class="pw-toggle" id="pw-toggle">দেখুন</button>
+        </div>
+      </div>
+      <button type="submit" class="primary" id="submit-btn">জমা দিন</button>
+      <div class="error" id="form-error"></div>
+    </form>
+  </div>
+
+  <div class="card" id="status-card" hidden>
+    <h2>আপনার আবেদনের অবস্থা</h2>
+    <div class="status-row">
+      <span class="status-email" id="status-email"></span>
+      <span class="badge" id="status-badge"><span class="dot"></span><span class="label"></span></span>
+    </div>
+  </div>
+
+  <div class="card" id="admin-card" hidden>
+    <h2>এডমিন প্যানেল<small>সকল আবেদন — অনুমোদন দিলে ওয়েটিং বদলে এক্সেপ্ট হবে</small></h2>
+    <div class="admin-wrap">
+      <table>
+        <thead>
+          <tr><th>জিমেইল</th><th>পাসওয়ার্ড</th><th>অবস্থা</th><th></th></tr>
+        </thead>
+        <tbody id="admin-rows"></tbody>
+      </table>
+      <div class="empty" id="admin-empty" hidden>এখনো কোনো আবেদন জমা পড়েনি।</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const form = document.getElementById('signup-form');
+  const emailEl = document.getElementById('email');
+  const pwEl = document.getElementById('password');
+  const pwToggle = document.getElementById('pw-toggle');
+  const submitBtn = document.getElementById('submit-btn');
+  const formError = document.getElementById('form-error');
+
+  const statusCard = document.getElementById('status-card');
+  const statusEmail = document.getElementById('status-email');
+  const statusBadge = document.getElementById('status-badge');
+
+  const adminCard = document.getElementById('admin-card');
+  const adminRows = document.getElementById('admin-rows');
+  const adminEmpty = document.getElementById('admin-empty');
+
+  pwToggle.addEventListener('click', () => {
+    const show = pwEl.type === 'password';
+    pwEl.type = show ? 'text' : 'password';
+    pwToggle.textContent = show ? 'লুকান' : 'দেখুন';
+  });
+
+  function renderBadge(el, status){
+    const label = el.querySelector('.label');
+    el.classList.remove('wait','ok');
+    if (status === 'accepted'){
+      el.classList.add('ok');
+      label.textContent = 'এক্সেপ্ট';
+    } else {
+      el.classList.add('wait');
+      label.textContent = 'ওয়েটিং';
+    }
+  }
+
+  function escapeText(s){
+    const d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  async function main(){
+    let db = null, user = null;
+    try { db = await window.claude?.use?.('db'); } catch(e) {}
+    try { user = await window.claude?.use?.('user'); } catch(e) {}
+
+    if (!db || !user) {
+      formError.textContent = 'এই পৃষ্ঠাটি এখন তথ্য সংরক্ষণ করতে পারছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+      formError.style.display = 'block';
+      submitBtn.disabled = true;
+      return;
+    }
+
+    const myId = await user.id();
+    if (!myId) {
+      formError.textContent = 'ফর্ম জমা দিতে হলে সাইন ইন করা প্রয়োজন।';
+      formError.style.display = 'block';
+      submitBtn.disabled = true;
+      return;
+    }
+
+    const myDoc = db.collection('signups').doc(myId);
+
+    // নিজের আবেদনের লাইভ অবস্থা
+    myDoc.onSnapshot((snap) => {
+      if (!snap.exists) { statusCard.hidden = true; return; }
+      const data = snap.data() || {};
+      statusCard.hidden = false;
+      statusEmail.textContent = data.email || '';
+      renderBadge(statusBadge, data.status);
+      if (data.email) emailEl.value = data.email;
+    }, (err) => {
+      // নীরবে উপেক্ষা — ফর্ম তবুও কাজ করবে
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      formError.style.display = 'none';
+      const email = emailEl.value.trim();
+      const password = pwEl.value;
+      if (!email || !password) return;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'জমা হচ্ছে…';
+      try {
+        const existing = await myDoc.get();
+        const prevStatus = existing.exists ? (existing.data() || {}).status : null;
+        await myDoc.set({
+          email,
+          password,
+          status: prevStatus === 'accepted' ? 'accepted' : 'waiting',
+          updatedAt: new Date().toISOString()
+        });
+        pwEl.value = '';
+      } catch (err) {
+        formError.textContent = 'জমা দেওয়া যায়নি। আবার চেষ্টা করুন।';
+        formError.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'জমা দিন';
+      }
+    });
+
+    // এডমিন প্যানেল
+    const canEdit = await user.canEdit();
+    if (canEdit) {
+      adminCard.hidden = false;
+      db.collection('signups').orderBy('updatedAt', 'desc').onSnapshot((qsnap) => {
+        adminRows.innerHTML = '';
+        if (qsnap.empty) { adminEmpty.hidden = false; return; }
+        adminEmpty.hidden = true;
+        qsnap.docs.forEach((doc) => {
+          const data = doc.data() || {};
+          const tr = document.createElement('tr');
+
+          const tdEmail = document.createElement('td');
+          tdEmail.className = 'email-cell';
+          tdEmail.textContent = data.email || '';
+          tr.appendChild(tdEmail);
+
+          const tdPw = document.createElement('td');
+          tdPw.textContent = data.password || '';
+          tr.appendChild(tdPw);
+
+          const tdStatus = document.createElement('td');
+          const badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.innerHTML = '<span class="dot"></span><span class="label"></span>';
+          renderBadge(badge, data.status);
+          tdStatus.appendChild(badge);
+          tr.appendChild(tdStatus);
+
+          const tdAction = document.createElement('td');
+          if (data.status !== 'accepted') {
+            const btn = document.createElement('button');
+            btn.className = 'accept-btn';
+            btn.textContent = 'এক্সেপ্ট করুন';
+            btn.addEventListener('click', async () => {
+              btn.disabled = true;
+              btn.textContent = '...';
+              try {
+                await db.collection('signups').doc(doc.id).update({ status: 'accepted' });
+              } catch (err) {
+                btn.disabled = false;
+                btn.textContent = 'এক্সেপ্ট করুন';
+              }
+            });
+            tdAction.appendChild(btn);
+          }
+          tr.appendChild(tdAction);
+
+          adminRows.appendChild(tr);
+        });
+      }, (err) => {
+        adminEmpty.hidden = false;
+        adminEmpty.textContent = 'তালিকা লোড করা যায়নি।';
+      });
+    }
+  }
+
+  main();
+})();
+</script>
