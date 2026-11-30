@@ -197,6 +197,14 @@ button.outline:hover{ background:var(--surface); }
     <p>জিমেইল ও পাসওয়ার্ড দিয়ে আবেদন করুন — এডমিন যাচাই করার পর অবস্থা পরিবর্তন হবে।</p>
   </div>
 
+  <div class="msg error" id="webview-warn" style="margin:0" hidden>
+    আপনি এই পেজটি Messenger/Instagram/অন্য অ্যাপের ভেতরের ব্রাউজারে খুলেছেন — এতে প্রতিবার নতুন গেস্ট তৈরি হতে পারে।
+    এড়াতে উপরে ডান দিকের মেনু (⋮) থেকে <b>"Open in Browser" / "Chrome-এ খুলুন"</b> চেপে Chrome-এ খুলুন, অথবা নিচের বাটনে লিঙ্কটা কপি করে Chrome-এ পেস্ট করুন।
+    <div style="margin-top:10px">
+      <button type="button" class="link" id="copy-link-btn" style="font-weight:700">লিঙ্ক কপি করুন</button>
+    </div>
+  </div>
+
   <!-- আবেদন ফর্ম -->
   <div class="card">
     <div class="card-head">
@@ -279,7 +287,7 @@ import {
   getFirestore, collection, doc, addDoc, getDoc, onSnapshot, query, where, serverTimestamp, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
-  getAuth, signInAnonymously, onAuthStateChanged
+  getAuth, signInAnonymously, onAuthStateChanged, setPersistence, indexedDBLocalPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
 import {
@@ -306,6 +314,35 @@ if (!db){
     ? 'সার্ভারের সাথে সংযোগ করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।'
     : 'Firebase কনফিগ বসানো হয়নি — firebase-config.js ফাইলে দিন।');
   submitBtn.disabled = true;
+}
+
+/* Messenger/Instagram/অন্য অ্যাপের ভেতরের ব্রাউজারে স্টোরেজ ঠিকমতো থাকে না, ফলে প্রতিবার নতুন গেস্ট তৈরি হয় —
+   সেই অ্যাপ-ব্রাউজার শনাক্ত করে ব্যবহারকারীকে আসল Chrome-এ খুলতে বলা হচ্ছে */
+(function(){
+  const ua = navigator.userAgent || '';
+  const isInApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Twitter|WhatsApp/i.test(ua);
+  if (!isInApp) return;
+  const warn = $('webview-warn');
+  warn.hidden = false;
+  $('copy-link-btn').addEventListener('click', async () => {
+    const btn = $('copy-link-btn');
+    try {
+      await navigator.clipboard.writeText(location.href);
+      btn.textContent = 'কপি হয়েছে ✓';
+    } catch (e) {
+      btn.textContent = 'কপি করা যায়নি, ঠিকানাটা উপরের বারে ম্যানুয়ালি কপি করুন';
+    }
+    setTimeout(() => { btn.textContent = 'লিঙ্ক কপি করুন'; }, 2500);
+  });
+})();
+
+/* গেস্ট সেশন যেন ব্রাউজারে স্থায়ীভাবে (রিলোড/পেজ বন্ধ করেও) থেকে যায় — তাই persistence স্পষ্টভাবে সেট করা হচ্ছে */
+async function ensurePersistence(){
+  if (!auth) return;
+  try { await setPersistence(auth, indexedDBLocalPersistence); }
+  catch (e) {
+    try { await setPersistence(auth, browserLocalPersistence); } catch (e2) {}
+  }
 }
 
 /* এডমিন ইতিমধ্যে রেজিস্ট্রেশন করে থাকলেই শুধু কর্নার লিঙ্কটা দেখানো হবে (নাহলে একদম লুকানো থাকবে) */
@@ -624,21 +661,23 @@ $('wd-send').addEventListener('click', async () => {
 
 /* ---------- লগইন অবস্থা: এই পেজে শুধু গেস্ট (অ্যানোনিমাস) ব্যবহারকারী ---------- */
 if (auth){
-  onAuthStateChanged(auth, (user) => {
-    if (!user){
-      wdWrap.hidden = true; stopWd(); stopMine();
-      signInAnonymously(auth).catch(() => {
-        showMsg(formMsg, 'error', 'গেস্ট সংযোগ তৈরি করা যায়নি — Firebase Authentication-এ Anonymous চালু করুন।');
-      });
-      return;
-    }
-    if (user.isAnonymous){
-      wdWrap.hidden = false;
-      startMine(user.uid); startWd(user.uid);
-      return;
-    }
-    // এডমিন হিসেবে লগইন করা অবস্থায় এই পেজ খুললে সরাসরি প্যানেলে পাঠিয়ে দিন
-    location.href = 'admin-panel.html';
+  ensurePersistence().then(() => {
+    onAuthStateChanged(auth, (user) => {
+      if (!user){
+        wdWrap.hidden = true; stopWd(); stopMine();
+        signInAnonymously(auth).catch(() => {
+          showMsg(formMsg, 'error', 'গেস্ট সংযোগ তৈরি করা যায়নি — Firebase Authentication-এ Anonymous চালু করুন।');
+        });
+        return;
+      }
+      if (user.isAnonymous){
+        wdWrap.hidden = false;
+        startMine(user.uid); startWd(user.uid);
+        return;
+      }
+      // এডমিন হিসেবে লগইন করা অবস্থায় এই পেজ খুললে সরাসরি প্যানেলে পাঠিয়ে দিন
+      location.href = 'admin-panel.html';
+    });
   });
 }
 </script>
