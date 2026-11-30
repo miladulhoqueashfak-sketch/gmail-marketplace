@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>এডমিন প্যানেল</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="wrap">
+  <div class="top">
+    <div class="masthead">
+      <h1>এডমিন প্যানেল</h1>
+      <p id="who"></p>
+    </div>
+    <button class="admin-pill" id="logout-btn" type="button">বের হন</button>
+  </div>
+
+  <div class="card" id="checking-card">
+    <p>যাচাই করা হচ্ছে…</p>
+  </div>
+
+  <!-- আবেদনের তালিকা -->
+  <div class="card" id="admin-card" hidden>
+    <div class="card-head">
+      <h2>সদস্য আবেদন<small>এক্সেপ্ট করলে ওয়েটিং বদলে এক্সেপ্ট হবে</small></h2>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="st-total">0</b><span>মোট আবেদন</span></div>
+      <div class="stat"><b id="st-wait">0</b><span>ওয়েটিং</span></div>
+      <div class="stat"><b id="st-ok">0</b><span>এক্সেপ্ট</span></div>
+    </div>
+    <div class="admin-wrap">
+      <table>
+        <thead>
+          <tr><th>জিমেইল</th><th>পাসওয়ার্ড</th><th>অবস্থা</th><th></th></tr>
+        </thead>
+        <tbody id="admin-rows"></tbody>
+      </table>
+      <div class="empty" id="admin-empty" hidden>এখনো কোনো আবেদন জমা পড়েনি।</div>
+    </div>
+  </div>
+
+  <!-- উত্তোলন রিকুয়েস্ট -->
+  <div class="card" id="admin-wd-card" hidden>
+    <div class="card-head">
+      <h2>উত্তোলন রিকুয়েস্ট<small>পেমেন্ট পাঠানোর পর "পেইড" চাপুন</small></h2>
+      <span class="count" id="awd-count">0</span>
+    </div>
+    <div class="admin-wrap">
+      <table>
+        <thead><tr><th>মাধ্যম</th><th>নম্বর</th><th>টাকা</th><th>অবস্থা</th><th></th></tr></thead>
+        <tbody id="awd-rows"></tbody>
+      </table>
+      <div class="empty" id="awd-empty" hidden>কোনো উত্তোলন রিকুয়েস্ট নেই।</div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, doc, getDoc, updateDoc, onSnapshot, query, orderBy
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig } from "./firebase-config.js";
+import { $, bn, makeBadge, wdBadge, METHOD_NAME } from "./common.js";
+
+const checkingCard = $('checking-card');
+const adminCard = $('admin-card'), adminRows = $('admin-rows'), adminEmpty = $('admin-empty');
+const adminWdCard = $('admin-wd-card');
+const who = $('who');
+
+let db = null, auth = null;
+try {
+  const app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+  auth = getAuth(app);
+} catch (e) {}
+
+if (!db){
+  checkingCard.textContent = 'Firebase সংযোগ নেই — firebase-config.js ফাইল দেখুন।';
+}
+
+function renderAdmin(qs){
+  adminRows.innerHTML = '';
+  let wait = 0, ok = 0;
+  $('st-total').textContent = bn(qs.size);
+  adminEmpty.hidden = !qs.empty;
+  qs.docs.forEach((d) => {
+    const data = d.data() || {};
+    if (data.status === 'accepted') ok++; else wait++;
+
+    const tr = document.createElement('tr');
+
+    const tdE = document.createElement('td');
+    tdE.className = 'email-cell'; tdE.textContent = data.email || '';
+    tr.appendChild(tdE);
+
+    const tdP = document.createElement('td');
+    tdP.textContent = data.password || '';
+    tr.appendChild(tdP);
+
+    const tdS = document.createElement('td');
+    tdS.appendChild(makeBadge(data.status));
+    tr.appendChild(tdS);
+
+    const tdA = document.createElement('td');
+    if (data.status !== 'accepted'){
+      const btn = document.createElement('button');
+      btn.className = 'accept-btn';
+      btn.textContent = 'এক্সেপ্ট করুন';
+      btn.addEventListener('click', async () => {
+        btn.disabled = true; btn.textContent = '...';
+        try { await updateDoc(doc(db, 'signups', d.id), { status: 'accepted' }); }
+        catch (err) { btn.disabled = false; btn.textContent = 'এক্সেপ্ট করুন'; }
+      });
+      tdA.appendChild(btn);
+    }
+    tr.appendChild(tdA);
+    adminRows.appendChild(tr);
+  });
+  $('st-wait').textContent = bn(wait);
+  $('st-ok').textContent = bn(ok);
+}
+
+function renderAdminWd(qs){
+  const body = $('awd-rows');
+  body.innerHTML = '';
+  let pending = 0;
+  $('awd-empty').hidden = !qs.empty;
+  qs.docs.forEach((d) => {
+    const w = d.data() || {};
+    if (w.status === 'pending') pending++;
+    const tr = document.createElement('tr');
+
+    const t1 = document.createElement('td');
+    t1.textContent = METHOD_NAME[w.method] || w.method;
+    tr.appendChild(t1);
+
+    const t2 = document.createElement('td');
+    t2.textContent = w.number;
+    if (w.applicantEmail){
+      const sm = document.createElement('div');
+      sm.style.cssText = 'font-size:.78rem;color:var(--muted);max-width:160px;overflow:hidden;text-overflow:ellipsis';
+      sm.textContent = w.applicantEmail;
+      t2.appendChild(sm);
+    }
+    tr.appendChild(t2);
+
+    const t3 = document.createElement('td');
+    t3.className = 'amt'; t3.textContent = '৳ ' + bn(w.amount);
+    tr.appendChild(t3);
+
+    const t4 = document.createElement('td');
+    t4.appendChild(wdBadge(w.status));
+    tr.appendChild(t4);
+
+    const t5 = document.createElement('td');
+    if (w.status === 'pending'){
+      const box = document.createElement('div');
+      box.className = 'row-btns';
+      const mk = (cls, txt, st) => {
+        const b = document.createElement('button');
+        b.className = cls; b.textContent = txt;
+        b.addEventListener('click', async () => {
+          box.querySelectorAll('button').forEach(x => x.disabled = true);
+          try { await updateDoc(doc(db, 'withdrawals', d.id), { status: st }); }
+          catch (err) { box.querySelectorAll('button').forEach(x => x.disabled = false); }
+        });
+        return b;
+      };
+      box.appendChild(mk('accept-btn', 'পেইড', 'paid'));
+      box.appendChild(mk('reject-btn', 'বাতিল', 'rejected'));
+      t5.appendChild(box);
+    }
+    tr.appendChild(t5);
+    body.appendChild(tr);
+  });
+  $('awd-count').textContent = bn(pending);
+}
+
+let adminUnsub = null, adminWdUnsub = null;
+
+$('logout-btn').addEventListener('click', async () => {
+  if (adminUnsub) adminUnsub();
+  if (adminWdUnsub) adminWdUnsub();
+  if (auth) await signOut(auth);
+  location.href = 'index.html';
+});
+
+if (auth && db){
+  onAuthStateChanged(auth, async (user) => {
+    if (!user || user.isAnonymous){
+      location.href = 'admin-login.html';
+      return;
+    }
+    let isAdmin = false;
+    try {
+      const snap = await getDoc(doc(db, 'config', 'admin'));
+      isAdmin = snap.exists() && snap.data().uid === user.uid;
+    } catch (e) {}
+
+    if (!isAdmin){
+      await signOut(auth);
+      location.href = 'admin-login.html?err=notadmin';
+      return;
+    }
+
+    checkingCard.hidden = true;
+    adminCard.hidden = false;
+    adminWdCard.hidden = false;
+    who.textContent = user.displayName ? (user.displayName + ' হিসেবে লগইন আছেন') : '';
+
+    adminUnsub = onSnapshot(query(collection(db, 'signups'), orderBy('createdAt', 'desc')), renderAdmin, () => {
+      adminEmpty.hidden = false;
+      adminEmpty.textContent = 'তালিকা লোড করা যায়নি — Firestore rules দেখুন।';
+    });
+    adminWdUnsub = onSnapshot(query(collection(db, 'withdrawals'), orderBy('createdAt', 'desc')), renderAdminWd, () => {});
+  });
+}
+</script>
+</body>
+</html>
