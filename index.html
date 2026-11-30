@@ -57,19 +57,6 @@ body{
 .masthead h1{ font-size:1.7rem; font-weight:700; margin:0; letter-spacing:-0.01em; }
 .masthead p{ margin:0; color:var(--muted); font-size:.98rem; line-height:1.55; }
 
-/* এডমিন কর্নার লিঙ্ক — পেজের উপরে ডান কোনায় ছোট করে বসানো */
-.admin-corner{
-  position:fixed;
-  top: max(14px, env(safe-area-inset-top,0px));
-  right: max(14px, env(safe-area-inset-right,0px));
-  z-index:20;
-  font-size:.82rem; font-weight:600;
-  padding:6px 13px; border-radius:999px;
-  background:var(--surface); border:1px solid var(--border); color:var(--accent);
-  text-decoration:none; box-shadow:var(--shadow);
-}
-.admin-corner:hover{ background:var(--bg); }
-
 .card{
   background:var(--surface); border:1px solid var(--border); border-radius:16px;
   box-shadow:var(--shadow); padding:24px; min-width:0;
@@ -183,13 +170,10 @@ button.outline:hover{ background:var(--surface); }
   html{ font-size:16px; }
   .card{ padding:18px; }
   .wrap{ gap:16px; }
-  .admin-corner{ font-size:.78rem; padding:5px 11px; }
 }
 </style>
 </head>
 <body>
-
-<a class="admin-corner" id="admin-corner" href="admin-login.html" hidden>এডমিন লগইন</a>
 
 <div class="wrap">
   <div class="masthead">
@@ -276,7 +260,7 @@ button.outline:hover{ background:var(--surface); }
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getFirestore, collection, doc, addDoc, getDoc, onSnapshot, query, where, serverTimestamp, deleteDoc
+  getFirestore, collection, doc, addDoc, onSnapshot, query, where, serverTimestamp, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, signInAnonymously, onAuthStateChanged
@@ -289,7 +273,6 @@ import {
 const form = $('signup-form'), emailEl = $('email'), pwEl = $('password'), pwToggle = $('pw-toggle');
 const submitBtn = $('submit-btn'), formMsg = $('form-msg');
 const mineCard = $('mine-card'), mineList = $('mine-list'), mineCount = $('mine-count'), mineSub = $('mine-sub');
-const adminCorner = $('admin-corner');
 
 /* ---------- Firebase শুরু ---------- */
 let db = null, auth = null;
@@ -306,22 +289,6 @@ if (!db){
     ? 'সার্ভারের সাথে সংযোগ করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।'
     : 'Firebase কনফিগ বসানো হয়নি — firebase-config.js ফাইলে দিন।');
   submitBtn.disabled = true;
-}
-
-/* এডমিন কর্নার লিঙ্ক: এডমিন রেজিস্ট্রেশন না হওয়া পর্যন্ত "রেজিস্ট্রেশন", হয়ে গেলে শুধু "লগইন" */
-if (db){
-  getDoc(doc(db, 'config', 'admin')).then((snap) => {
-    if (snap.exists()){
-      adminCorner.textContent = 'এডমিন লগইন';
-      adminCorner.href = 'admin-login.html';
-    } else {
-      adminCorner.textContent = 'এডমিন রেজিস্ট্রেশন';
-      adminCorner.href = 'admin-register.html';
-    }
-    adminCorner.hidden = false;
-  }).catch(() => { adminCorner.hidden = false; });
-} else {
-  adminCorner.hidden = false;
 }
 
 /* ---------- পাসওয়ার্ড দেখুন / লুকান ও শক্তি ---------- */
