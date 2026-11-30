@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>এডমিন রেজিস্ট্রেশন</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="wrap">
+  <a class="back-link link" href="index.html">← ফিরে যান</a>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>এডমিন রেজিস্ট্রেশন<small id="aa-sub">যাচাই হচ্ছে…</small></h2>
+    </div>
+
+    <p class="note">এডমিন রেজিস্ট্রেশন শুধু একজনই করতে পারবে। রেজিস্ট্রেশন হয়ে গেলে এই অপশন আর থাকবে না। পাসওয়ার্ড ও দুটি কোড লিখে রাখুন — এই তিনটির একটি হারালে লগইন করা যাবে না।</p>
+
+    <form id="reg-form" hidden novalidate>
+      <div class="field"><label for="r-name">নাম</label>
+        <input type="text" id="r-name" autocomplete="name" placeholder="আপনার নাম"></div>
+      <div class="field"><label for="r-email">জিমেইল</label>
+        <input type="email" id="r-email" autocomplete="username" placeholder="admin@gmail.com" inputmode="email" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="r-pass">পাসওয়ার্ড</label>
+        <input type="password" id="r-pass" autocomplete="new-password" placeholder="কমপক্ষে ৬ অক্ষর"></div>
+      <div class="two">
+        <div class="field"><label for="r-c1">কোড ১</label>
+          <input type="password" id="r-c1" autocomplete="off" placeholder="কমপক্ষে ৪ অক্ষর"></div>
+        <div class="field"><label for="r-c2">কোড ২</label>
+          <input type="password" id="r-c2" autocomplete="off" placeholder="কমপক্ষে ৪ অক্ষর"></div>
+      </div>
+      <button type="submit" class="primary" id="reg-btn">রেজিস্ট্রেশন করুন</button>
+    </form>
+
+    <div id="already-box" hidden>
+      <p>এডমিন অ্যাকাউন্ট আগেই রেজিস্ট্রেশন করা হয়ে গেছে।</p>
+      <a class="admin-pill" href="admin-login.html">এডমিন লগইন করুন</a>
+    </div>
+
+    <div class="msg" id="admin-msg" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getAuth, createUserWithEmailAndPassword, updateProfile, deleteUser
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig } from "./firebase-config.js";
+import { $, showMsg, clearMsg, combine } from "./common.js";
+
+const adminMsg = $('admin-msg');
+const regForm = $('reg-form'), alreadyBox = $('already-box'), aaSub = $('aa-sub');
+
+let db = null, auth = null;
+try {
+  const app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+  auth = getAuth(app);
+} catch (e) {}
+
+if (!db){
+  aaSub.textContent = '';
+  showMsg(adminMsg, 'error', 'Firebase সংযোগ নেই — firebase-config.js ফাইল দেখুন।');
+} else {
+  getDoc(doc(db, 'config', 'admin')).then((snap) => {
+    if (snap.exists()){
+      aaSub.textContent = '';
+      alreadyBox.hidden = false;
+    } else {
+      aaSub.textContent = 'প্রথম এডমিন রেজিস্ট্রেশন';
+      regForm.hidden = false;
+    }
+  }).catch(() => {
+    aaSub.textContent = '';
+    showMsg(adminMsg, 'error', 'যাচাই করা যাচ্ছে না — ইন্টারনেট ও Firestore rules দেখুন।');
+  });
+}
+
+regForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!auth || !db) return;
+  clearMsg(adminMsg);
+  const name = $('r-name').value.trim();
+  const email = $('r-email').value.trim().toLowerCase();
+  const pw = $('r-pass').value;
+  const c1 = $('r-c1').value.trim(), c2 = $('r-c2').value.trim();
+
+  if (name.length < 2) return showMsg(adminMsg, 'error', 'আপনার নাম লিখুন।');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg(adminMsg, 'error', 'সঠিক জিমেইল লিখুন।');
+  if (pw.length < 6) return showMsg(adminMsg, 'error', 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+  if (c1.length < 4 || c2.length < 4) return showMsg(adminMsg, 'error', 'দুটি কোডই কমপক্ষে ৪ অক্ষরের হতে হবে।');
+  if (c1 === c2) return showMsg(adminMsg, 'error', 'কোড ১ ও কোড ২ আলাদা হতে হবে।');
+
+  const btn = $('reg-btn');
+  btn.disabled = true; btn.textContent = 'অপেক্ষা করুন…';
+
+  // আবার যাচাই: এর মধ্যে কেউ রেজিস্ট্রেশন করে ফেলেছে কিনা
+  const recheck = await getDoc(doc(db, 'config', 'admin'));
+  if (recheck.exists()){
+    regForm.hidden = true;
+    alreadyBox.hidden = false;
+    return showMsg(adminMsg, 'error', 'এডমিন আগেই রেজিস্ট্রেশন হয়ে গেছে।');
+  }
+
+  let ok = false;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, combine(pw, c1, c2));
+    try {
+      await updateProfile(cred.user, { displayName: name });
+      await setDoc(doc(db, 'config', 'admin'), { uid: cred.user.uid, createdAt: serverTimestamp() });
+      ok = true;
+    } catch (err) {
+      // অন্য কেউ আগে হয়ে গেলে বা rules আটকালে — তৈরি অ্যাকাউন্ট মুছে ফেলা হয়
+      try { await deleteUser(cred.user); } catch (e2) {}
+      showMsg(adminMsg, 'error', 'রেজিস্ট্রেশন সম্পন্ন করা যায়নি — এডমিন আগেই হয়ে থাকতে পারে বা Firestore rules ঠিক নেই।');
+    }
+  } catch (err) {
+    const code = err && err.code;
+    const map = {
+      'auth/email-already-in-use': 'এই জিমেইল দিয়ে আগেই অ্যাকাউন্ট আছে।',
+      'auth/operation-not-allowed': 'Firebase Authentication-এ Email/Password চালু করুন।',
+      'auth/weak-password': 'পাসওয়ার্ড বা কোড আরও শক্ত করুন।',
+      'auth/invalid-email': 'জিমেইল সঠিক নয়।'
+    };
+    showMsg(adminMsg, 'error', map[code] || 'রেজিস্ট্রেশন করা যায়নি। আবার চেষ্টা করুন।');
+  } finally {
+    btn.disabled = false; btn.textContent = 'রেজিস্ট্রেশন করুন';
+  }
+
+  if (ok){
+    showMsg(adminMsg, 'success', 'রেজিস্ট্রেশন সম্পন্ন ✓ প্যানেলে নিয়ে যাওয়া হচ্ছে…');
+    setTimeout(() => { location.href = 'admin-panel.html'; }, 600);
+  }
+});
+</script>
+</body>
+</html>
