@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>এডমিন লগইন</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="wrap">
+  <a class="back-link link" href="index.html">← ফিরে যান</a>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>এডমিন লগইন<small>জিমেইল, পাসওয়ার্ড ও দুটি কোড লাগবে</small></h2>
+    </div>
+
+    <form id="login-form" novalidate>
+      <div class="field"><label for="l-email">জিমেইল</label>
+        <input type="email" id="l-email" autocomplete="username" placeholder="admin@gmail.com" inputmode="email" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="l-pass">পাসওয়ার্ড</label>
+        <input type="password" id="l-pass" autocomplete="current-password" placeholder="পাসওয়ার্ড"></div>
+      <div class="two">
+        <div class="field"><label for="l-c1">কোড ১</label>
+          <input type="password" id="l-c1" autocomplete="off" placeholder="কোড ১"></div>
+        <div class="field"><label for="l-c2">কোড ২</label>
+          <input type="password" id="l-c2" autocomplete="off" placeholder="কোড ২"></div>
+      </div>
+      <button type="submit" class="primary" id="login-btn">লগইন</button>
+    </form>
+
+    <div class="msg" id="admin-msg" role="status" aria-live="polite"></div>
+
+    <p style="margin-top:16px">
+      <span style="color:var(--muted); font-size:.9rem">এখনো রেজিস্ট্রেশন করেননি? </span>
+      <a class="link" href="admin-register.html">রেজিস্ট্রেশন করুন</a>
+    </p>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig } from "./firebase-config.js";
+import { $, showMsg, clearMsg, combine } from "./common.js";
+
+const adminMsg = $('admin-msg');
+const loginForm = $('login-form');
+
+let db = null, auth = null;
+try {
+  const app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+  auth = getAuth(app);
+} catch (e) {}
+
+if (!db){
+  showMsg(adminMsg, 'error', 'Firebase সংযোগ নেই — firebase-config.js ফাইল দেখুন।');
+  $('login-btn').disabled = true;
+}
+
+// অন্য পেজ থেকে "এডমিন অনুমতি নেই" কারণে ফেরত পাঠানো হলে বার্তা দেখানো
+const params = new URLSearchParams(location.search);
+if (params.get('err') === 'notadmin'){
+  showMsg(adminMsg, 'error', 'এই অ্যাকাউন্টের এডমিন অনুমতি নেই।');
+}
+
+let justLoggingIn = false;
+
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!auth || !db) return;
+  clearMsg(adminMsg);
+  const email = $('l-email').value.trim().toLowerCase();
+  const pw = $('l-pass').value;
+  const c1 = $('l-c1').value, c2 = $('l-c2').value;
+  if (!email || !pw || !c1.trim() || !c2.trim()) return showMsg(adminMsg, 'error', 'জিমেইল, পাসওয়ার্ড ও দুটি কোডই দিন।');
+
+  const btn = $('login-btn');
+  btn.disabled = true; btn.textContent = 'অপেক্ষা করুন…';
+  justLoggingIn = true;
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, combine(pw, c1, c2));
+    const snap = await getDoc(doc(db, 'config', 'admin'));
+    const isAdmin = snap.exists() && snap.data().uid === cred.user.uid;
+    if (!isAdmin){
+      await signOut(auth);
+      showMsg(adminMsg, 'error', 'এই অ্যাকাউন্টের এডমিন অনুমতি নেই।');
+      btn.disabled = false; btn.textContent = 'লগইন';
+      justLoggingIn = false;
+      return;
+    }
+    showMsg(adminMsg, 'success', 'লগইন সফল ✓ প্যানেলে নিয়ে যাওয়া হচ্ছে…');
+    location.href = 'admin-panel.html';
+  } catch (err) {
+    showMsg(adminMsg, 'error', 'জিমেইল, পাসওয়ার্ড বা কোড ভুল।');
+    btn.disabled = false; btn.textContent = 'লগইন';
+    justLoggingIn = false;
+  }
+});
+
+// এর মধ্যেই এডমিন হিসেবে লগইন করা থাকলে সরাসরি প্যানেলে পাঠিয়ে দিন
+if (auth){
+  onAuthStateChanged(auth, async (user) => {
+    if (justLoggingIn || !user || user.isAnonymous) return;
+    try {
+      const snap = await getDoc(doc(db, 'config', 'admin'));
+      if (snap.exists() && snap.data().uid === user.uid){
+        location.href = 'admin-panel.html';
+      }
+    } catch (e) {}
+  });
+}
+</script>
+</body>
+</html>
