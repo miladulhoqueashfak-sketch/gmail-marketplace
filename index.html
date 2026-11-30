@@ -186,6 +186,19 @@
     font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap;
   }
 
+
+  /* এডমিন বাটন (উপরে ডানে) */
+  .top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .admin-pill{
+    flex:none; padding:7px 16px; border-radius:999px; border:1.5px solid var(--accent);
+    background:transparent; color:var(--accent); font:inherit; font-weight:700; font-size:.95rem;
+    cursor:pointer; line-height:1.2;
+  }
+  .admin-pill:hover{ background:var(--surface); }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .note{ font-size:.8rem; color:var(--muted); line-height:1.5; margin:0 0 14px; padding:10px 12px;
+         border:1px dashed var(--border); border-radius:9px; }
+
   .empty{ color:var(--muted); font-size:.9rem; padding:8px 0; }
   .admin-login{ display:flex; flex-direction:column; gap:10px; margin-top:12px; }
   .foot{ text-align:center; }
@@ -200,9 +213,53 @@
 <body>
 
 <div class="wrap">
-  <div class="masthead">
-    <h1>সদস্য নিবন্ধন</h1>
-    <p>জিমেইল ও পাসওয়ার্ড দিয়ে আবেদন করুন — এডমিন যাচাই করার পর অবস্থা পরিবর্তন হবে।</p>
+  <div class="top">
+    <div class="masthead">
+      <h1>সদস্য নিবন্ধন</h1>
+      <p>জিমেইল ও পাসওয়ার্ড দিয়ে আবেদন করুন — এডমিন যাচাই করার পর অবস্থা পরিবর্তন হবে।</p>
+    </div>
+    <div id="admin-entry"><button class="admin-pill" id="admin-open" type="button">管理员</button></div>
+  </div>
+
+  <!-- এডমিন রেজিস্ট্রেশন / লগইন -->
+  <div class="card" id="admin-auth-card" hidden>
+    <div class="card-head">
+      <h2 id="aa-title">管理员<small id="aa-sub"></small></h2>
+      <button class="link" id="aa-close" type="button">বন্ধ</button>
+    </div>
+
+    <form id="reg-form" hidden novalidate>
+      <p class="note">এডমিন রেজিস্ট্রেশন শুধু একজনই করতে পারবে। রেজিস্ট্রেশন হয়ে গেলে এই অপশন আর থাকবে না। পাসওয়ার্ড ও দুটি কোড লিখে রাখুন — এই তিনটির একটি হারালে লগইন করা যাবে না।</p>
+      <div class="field"><label for="r-name">নাম</label>
+        <input type="text" id="r-name" autocomplete="name" placeholder="আপনার নাম"></div>
+      <div class="field"><label for="r-email">জিমেইল</label>
+        <input type="email" id="r-email" autocomplete="username" placeholder="admin@gmail.com" inputmode="email" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="r-pass">পাসওয়ার্ড</label>
+        <input type="password" id="r-pass" autocomplete="new-password" placeholder="কমপক্ষে ৬ অক্ষর"></div>
+      <div class="two">
+        <div class="field"><label for="r-c1">কোড ১</label>
+          <input type="password" id="r-c1" autocomplete="off" placeholder="কমপক্ষে ৪ অক্ষর"></div>
+        <div class="field"><label for="r-c2">কোড ২</label>
+          <input type="password" id="r-c2" autocomplete="off" placeholder="কমপক্ষে ৪ অক্ষর"></div>
+      </div>
+      <button type="submit" class="primary" id="reg-btn">রেজিস্ট্রেশন করুন</button>
+    </form>
+
+    <form id="login-form" hidden novalidate>
+      <div class="field"><label for="l-email">জিমেইল</label>
+        <input type="email" id="l-email" autocomplete="username" placeholder="admin@gmail.com" inputmode="email" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="l-pass">পাসওয়ার্ড</label>
+        <input type="password" id="l-pass" autocomplete="current-password" placeholder="পাসওয়ার্ড"></div>
+      <div class="two">
+        <div class="field"><label for="l-c1">কোড ১</label>
+          <input type="password" id="l-c1" autocomplete="off" placeholder="কোড ১"></div>
+        <div class="field"><label for="l-c2">কোড ২</label>
+          <input type="password" id="l-c2" autocomplete="off" placeholder="কোড ২"></div>
+      </div>
+      <button type="submit" class="primary" id="login-btn">লগইন</button>
+    </form>
+
+    <div class="msg" id="admin-msg" role="status" aria-live="polite"></div>
   </div>
 
   <!-- আবেদন ফর্ম -->
@@ -319,30 +376,20 @@
     </div>
   </div>
 
-  <!-- এডমিন লগইন -->
-  <div class="foot" id="admin-entry">
-    <button class="link" id="admin-open" type="button">এডমিন লগইন</button>
-    <form class="admin-login" id="admin-form" hidden novalidate>
-      <input type="email" id="admin-email" placeholder="এডমিন ইমেইল" autocomplete="username">
-      <input type="password" id="admin-pass" placeholder="এডমিন পাসওয়ার্ড" autocomplete="current-password">
-      <button type="submit" class="primary" id="admin-btn">লগইন</button>
-      <div class="msg" id="admin-msg"></div>
-    </form>
-  </div>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, where, serverTimestamp
+  getFirestore, collection, doc, addDoc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
-  getAuth, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged
+  getAuth, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, deleteUser, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 /* ============================================================
    ১) এখানে আপনার Firebase কনফিগ বসান (Parcel Bazar-এ যেটা ব্যবহার করেন সেটাই)
-   ২) ADMIN_EMAILS-এ এডমিনের ইমেইল দিন (Firebase Authentication-এ এই ইমেইল দিয়ে ইউজার থাকতে হবে)
+   ২) এডমিন রেজিস্ট্রেশন পেজ থেকেই হবে (শুধু একজন) — আলাদা কিছু বসাতে হবে না
    ============================================================ */
 const firebaseConfig = {
   apiKey: "AIzaSyAa_prgloi8auZVTXcngWaW8QwC0pduCdA",
@@ -353,14 +400,13 @@ const firebaseConfig = {
   appId: "1:146219118096:web:8fcad236a40f1912142495",
   measurementId: "G-CG6TCCJQ18"
 };
-const ADMIN_EMAILS = ["admin@gmail.com"];
 
 const $ = (id) => document.getElementById(id);
 const form = $('signup-form'), emailEl = $('email'), pwEl = $('password'), pwToggle = $('pw-toggle');
 const submitBtn = $('submit-btn'), formMsg = $('form-msg');
 const mineCard = $('mine-card'), mineList = $('mine-list'), mineCount = $('mine-count'), mineSub = $('mine-sub');
 const adminCard = $('admin-card'), adminRows = $('admin-rows'), adminEmpty = $('admin-empty');
-const adminEntry = $('admin-entry'), adminForm = $('admin-form'), adminMsg = $('admin-msg');
+const adminEntry = $('admin-entry'), adminMsg = $('admin-msg');
 
 /* ---------- ছোট সহায়ক ফাংশন ---------- */
 function showMsg(el, type, text){
@@ -553,22 +599,123 @@ form.addEventListener('submit', async (e) => {
 });
 
 /* ---------- এডমিন ---------- */
-$('admin-open').addEventListener('click', () => {
-  adminForm.hidden = !adminForm.hidden;
-  if (!adminForm.hidden) $('admin-email').focus();
+const adminAuthCard = $('admin-auth-card'), regForm = $('reg-form'), loginForm = $('login-form');
+let adminRegistered = null;   // null = জানা যায়নি
+let registering = false;
+
+// পাসওয়ার্ড + দুটি কোড মিলিয়ে একটাই Firebase পাসওয়ার্ড — তিনটির যেকোনো একটি ভুল হলে লগইন হবে না
+const combine = (pw, c1, c2) => pw + '::' + c1.trim() + '::' + c2.trim();
+
+async function checkAdminRegistered(){
+  try {
+    const snap = await getDoc(doc(db, 'config', 'admin'));
+    adminRegistered = snap.exists();
+  } catch (e) { adminRegistered = null; }
+  return adminRegistered;
+}
+
+function showAdminView(){
+  regForm.hidden = true; loginForm.hidden = true;
+  if (adminRegistered === true){
+    loginForm.hidden = false;
+    $('aa-sub').textContent = 'লগইন — জিমেইল, পাসওয়ার্ড ও দুটি কোড লাগবে';
+  } else if (adminRegistered === false){
+    regForm.hidden = false;
+    $('aa-sub').textContent = 'প্রথম এডমিন রেজিস্ট্রেশন';
+  } else {
+    $('aa-sub').textContent = '';
+    showMsg(adminMsg, 'error', 'যাচাই করা যাচ্ছে না — ইন্টারনেট ও Firestore rules দেখুন।');
+  }
+}
+
+$('admin-open').addEventListener('click', async () => {
+  if (!adminAuthCard.hidden){ adminAuthCard.hidden = true; return; }
+  clearMsg(adminMsg);
+  adminAuthCard.hidden = false;
+  adminAuthCard.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  if (!db){ showMsg(adminMsg, 'error', 'Firebase সংযোগ নেই।'); return; }
+  $('aa-sub').textContent = 'যাচাই হচ্ছে…';
+  regForm.hidden = true; loginForm.hidden = true;
+  await checkAdminRegistered();
+  showAdminView();
+});
+$('aa-close').addEventListener('click', () => { adminAuthCard.hidden = true; });
+
+/* রেজিস্ট্রেশন (শুধু একবার) */
+regForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!auth) return;
+  clearMsg(adminMsg);
+  const name = $('r-name').value.trim();
+  const email = $('r-email').value.trim().toLowerCase();
+  const pw = $('r-pass').value;
+  const c1 = $('r-c1').value.trim(), c2 = $('r-c2').value.trim();
+
+  if (name.length < 2) return showMsg(adminMsg, 'error', 'আপনার নাম লিখুন।');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg(adminMsg, 'error', 'সঠিক জিমেইল লিখুন।');
+  if (pw.length < 6) return showMsg(adminMsg, 'error', 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+  if (c1.length < 4 || c2.length < 4) return showMsg(adminMsg, 'error', 'দুটি কোডই কমপক্ষে ৪ অক্ষরের হতে হবে।');
+  if (c1 === c2) return showMsg(adminMsg, 'error', 'কোড ১ ও কোড ২ আলাদা হতে হবে।');
+
+  const btn = $('reg-btn');
+  btn.disabled = true; btn.textContent = 'অপেক্ষা করুন…';
+
+  // আবার যাচাই: এর মধ্যে কেউ রেজিস্ট্রেশন করে ফেলেছে কিনা
+  if (await checkAdminRegistered() === true){
+    btn.disabled = false; btn.textContent = 'রেজিস্ট্রেশন করুন';
+    showAdminView();
+    return showMsg(adminMsg, 'error', 'এডমিন আগেই রেজিস্ট্রেশন হয়ে গেছে।');
+  }
+
+  registering = true;
+  let ok = false;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, combine(pw, c1, c2));
+    try {
+      await updateProfile(cred.user, { displayName: name });
+      await setDoc(doc(db, 'config', 'admin'), { uid: cred.user.uid, createdAt: serverTimestamp() });
+      ok = true;
+    } catch (err) {
+      // অন্য কেউ আগে হয়ে গেলে বা rules আটকালে — তৈরি অ্যাকাউন্ট মুছে ফেলা হয়
+      try { await deleteUser(cred.user); } catch (e2) {}
+      showMsg(adminMsg, 'error', 'রেজিস্ট্রেশন সম্পন্ন করা যায়নি — এডমিন আগেই হয়ে থাকতে পারে বা Firestore rules ঠিক নেই।');
+    }
+  } catch (err) {
+    const code = err && err.code;
+    const map = {
+      'auth/email-already-in-use': 'এই জিমেইল দিয়ে আগেই অ্যাকাউন্ট আছে।',
+      'auth/operation-not-allowed': 'Firebase Authentication-এ Email/Password চালু করুন।',
+      'auth/weak-password': 'পাসওয়ার্ড বা কোড আরও শক্ত করুন।',
+      'auth/invalid-email': 'জিমেইল সঠিক নয়।'
+    };
+    showMsg(adminMsg, 'error', map[code] || 'রেজিস্ট্রেশন করা যায়নি। আবার চেষ্টা করুন।');
+  } finally {
+    registering = false;
+    btn.disabled = false; btn.textContent = 'রেজিস্ট্রেশন করুন';
+  }
+  if (ok){
+    adminRegistered = true;
+    ['r-name','r-email','r-pass','r-c1','r-c2'].forEach(id => $(id).value = '');
+  }
+  handleUser(auth.currentUser);
 });
 
-adminForm.addEventListener('submit', async (e) => {
+/* লগইন */
+loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!auth){ showMsg(adminMsg, 'error', 'Firebase কনফিগ ঠিক নেই।'); return; }
+  if (!auth) return;
   clearMsg(adminMsg);
-  const btn = $('admin-btn');
+  const email = $('l-email').value.trim().toLowerCase();
+  const pw = $('l-pass').value;
+  const c1 = $('l-c1').value, c2 = $('l-c2').value;
+  if (!email || !pw || !c1.trim() || !c2.trim()) return showMsg(adminMsg, 'error', 'জিমেইল, পাসওয়ার্ড ও দুটি কোডই দিন।');
+  const btn = $('login-btn');
   btn.disabled = true; btn.textContent = 'অপেক্ষা করুন…';
   try {
-    await signInWithEmailAndPassword(auth, $('admin-email').value.trim(), $('admin-pass').value);
-    $('admin-pass').value = '';
+    await signInWithEmailAndPassword(auth, email, combine(pw, c1, c2));
+    ['l-pass','l-c1','l-c2'].forEach(id => $(id).value = '');
   } catch (err) {
-    showMsg(adminMsg, 'error', 'ইমেইল বা পাসওয়ার্ড ভুল।');
+    showMsg(adminMsg, 'error', 'জিমেইল, পাসওয়ার্ড বা কোড ভুল।');
   } finally {
     btn.disabled = false; btn.textContent = 'লগইন';
   }
@@ -861,44 +1008,65 @@ function renderAdminWd(qs){
 
 /* ---------- লগইন অবস্থা: গেস্ট (অ্যানোনিমাস) বা এডমিন ---------- */
 let adminUnsub = null;
+let authSeq = 0;
+
+async function handleUser(user){
+  const my = ++authSeq;
+  if (adminUnsub){ adminUnsub(); adminUnsub = null; }
+  if (adminWdUnsub){ adminWdUnsub(); adminWdUnsub = null; }
+
+  // কেউ লগইন না থাকলে স্বয়ংক্রিয়ভাবে গেস্ট আইডি তৈরি
+  if (!user){
+    adminCard.hidden = true; adminWdCard.hidden = true; adminEntry.hidden = false;
+    wdWrap.hidden = true; stopWd(); stopMine();
+    signInAnonymously(auth).catch(() => {
+      showMsg(formMsg, 'error', 'গেস্ট সংযোগ তৈরি করা যায়নি — Firebase Authentication-এ Anonymous চালু করুন।');
+    });
+    return;
+  }
+
+  // গেস্ট
+  if (user.isAnonymous){
+    adminCard.hidden = true; adminWdCard.hidden = true; adminEntry.hidden = false;
+    wdWrap.hidden = false;
+    startMine(user.uid); startWd(user.uid);
+    return;
+  }
+
+  // ইমেইল দিয়ে লগইন — সত্যিকারের এডমিন কিনা যাচাই (config/admin-এর uid মিলতে হবে)
+  let isAdmin = false;
+  try {
+    const snap = await getDoc(doc(db, 'config', 'admin'));
+    isAdmin = snap.exists() && snap.data().uid === user.uid;
+  } catch (e) {}
+  if (my !== authSeq) return;
+
+  if (!isAdmin){
+    adminAuthCard.hidden = false;
+    showMsg(adminMsg, 'error', 'এই অ্যাকাউন্টের এডমিন অনুমতি নেই।');
+    signOut(auth);
+    return;
+  }
+
+  stopMine(); stopWd();
+  wdWrap.hidden = true;
+  adminAuthCard.hidden = true;
+  adminEntry.hidden = true;
+  adminCard.hidden = false; adminWdCard.hidden = false;
+  const sm = adminCard.querySelector('h2 small');
+  if (sm) sm.textContent = (user.displayName ? user.displayName + ' · ' : '') + 'সকল আবেদন — এক্সেপ্ট করলে ওয়েটিং বদলে এক্সেপ্ট হবে';
+
+  adminUnsub = onSnapshot(query(collection(db, 'signups'), orderBy('createdAt', 'desc')), renderAdmin, () => {
+    adminEmpty.hidden = false;
+    adminEmpty.textContent = 'তালিকা লোড করা যায়নি — Firestore rules দেখুন।';
+  });
+  adminWdUnsub = onSnapshot(query(collection(db, 'withdrawals'), orderBy('createdAt', 'desc')), renderAdminWd, () => {});
+}
+
 if (auth){
   onAuthStateChanged(auth, (user) => {
-    if (adminUnsub){ adminUnsub(); adminUnsub = null; }
-    if (adminWdUnsub){ adminWdUnsub(); adminWdUnsub = null; }
-
-    // কেউ লগইন না থাকলে স্বয়ংক্রিয়ভাবে গেস্ট আইডি তৈরি
-    if (!user){
-      adminCard.hidden = true; adminWdCard.hidden = true; adminEntry.hidden = false;
-      wdWrap.hidden = true; stopWd();
-      signInAnonymously(auth).catch(() => {
-        showMsg(formMsg, 'error', 'গেস্ট সংযোগ তৈরি করা যায়নি — Firebase Authentication-এ Anonymous চালু করুন।');
-      });
-      return;
-    }
-
-    // গেস্ট
-    if (user.isAnonymous){
-      adminCard.hidden = true; adminWdCard.hidden = true; adminEntry.hidden = false;
-      wdWrap.hidden = false;
-      startMine(user.uid); startWd(user.uid);
-      return;
-    }
-
-    // ইমেইল দিয়ে লগইন — এডমিন কিনা যাচাই
-    const isAdmin = ADMIN_EMAILS.map(x => x.toLowerCase()).includes((user.email || '').toLowerCase());
-    if (!isAdmin){
-      showMsg(adminMsg, 'error', 'এই অ্যাকাউন্টের এডমিন অনুমতি নেই।');
-      signOut(auth);
-      return;
-    }
-    stopMine(); stopWd();
-    wdWrap.hidden = true;
-    adminCard.hidden = false; adminWdCard.hidden = false; adminEntry.hidden = true;
-    adminWdUnsub = onSnapshot(query(collection(db, 'withdrawals'), orderBy('createdAt', 'desc')), renderAdminWd, () => {});
-    adminUnsub = onSnapshot(query(collection(db, 'signups'), orderBy('createdAt', 'desc')), renderAdmin, () => {
-      adminEmpty.hidden = false;
-      adminEmpty.textContent = 'তালিকা লোড করা যায়নি — Firestore rules দেখুন।';
-    });
+    if (registering) return;   // রেজিস্ট্রেশন চলাকালীন মাঝপথে হস্তক্ষেপ নয়
+    handleUser(user);
   });
 }
 </script>
