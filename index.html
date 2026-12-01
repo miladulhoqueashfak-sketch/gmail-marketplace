@@ -176,6 +176,16 @@ button.outline:hover{ background:var(--surface); }
 .acc .del{ background:none; border:none; color:var(--danger); font:inherit; font-size:.84rem; cursor:pointer; padding:6px; }
 .amt{ font-weight:700; }
 
+/* লকড ব্যালেন্স বক্স — এডমিনের নির্ধারণ করা রেট অনুযায়ী স্বয়ংক্রিয়ভাবে হিসাব হয়, কেউ নিজে বদলাতে পারবে না */
+.balance-box{
+  display:flex; flex-direction:column; gap:4px; align-items:center; text-align:center;
+  border:1.5px dashed var(--accent); border-radius:12px; background:var(--ok-bg);
+  padding:16px; margin-bottom:16px;
+}
+.balance-box > span:first-child{ font-size:.86rem; color:var(--muted); }
+.balance-box b{ font-size:1.5rem; color:var(--ok-fg); }
+.balance-detail{ font-size:.82rem; color:var(--muted); }
+
 .empty{ color:var(--muted); font-size:.95rem; padding:9px 0; }
 [hidden]{ display:none!important; }
 
@@ -263,11 +273,14 @@ button.outline:hover{ background:var(--surface); }
       <div class="sub-title">২. টাকা উত্তোলনের রিকুয়েস্ট</div>
       <div id="acc-list" style="display:flex;flex-direction:column;gap:9px;margin-bottom:14px" role="radiogroup"></div>
       <div class="empty" id="acc-empty">এখনো কোনো অ্যাকাউন্ট যোগ করা হয়নি।</div>
-      <div class="field">
-        <label for="wd-amount">টাকার পরিমাণ (৳)</label>
-        <input type="text" id="wd-amount" placeholder="যেমন: 500" inputmode="numeric" autocomplete="off">
+
+      <div class="balance-box">
+        <span>আপনার উত্তোলনযোগ্য ব্যালেন্স</span>
+        <b id="balance-amt">৳ ০</b>
+        <span class="balance-detail" id="balance-detail"></span>
       </div>
-      <button class="primary" id="wd-send" type="button" disabled>রিকুয়েস্ট পাঠান</button>
+
+      <button class="primary" id="wd-send" type="button" disabled>সম্পূর্ণ ব্যালেন্স উত্তোলন করুন</button>
       <div class="msg" id="wd-msg" role="status" aria-live="polite"></div>
     </div>
 
@@ -388,6 +401,7 @@ function stopMine(){
   if (myUnsub){ myUnsub(); myUnsub = null; }
   Object.keys(myData).forEach(k => delete myData[k]);
   renderMine();
+  if (typeof renderBalance === 'function' && db) renderBalance();
 }
 function startMine(uid){
   stopMine();
@@ -395,6 +409,7 @@ function startMine(uid){
     Object.keys(myData).forEach(k => delete myData[k]);
     qs.docs.forEach(d => { myData[d.id] = d.data(); });
     renderMine();
+    renderBalance();
   }, () => {});
 }
 
@@ -498,10 +513,39 @@ form.addEventListener('submit', async (e) => {
 /* ============ টাকা উত্তোলন ============ */
 const wdWrap = $('wd-wrap'), wdCard = $('wd-card'), wdListCard = $('wd-list-card');
 const accMsg = $('acc-msg'), wdMsg = $('wd-msg');
+const balanceAmt = $('balance-amt'), balanceDetail = $('balance-detail');
 
 let method = 'bkash', selAcc = null;
 const myAccs = {}, myWds = {};
 let accUnsub = null, wdUnsub = null;
+
+/* প্রতি এক্সেপ্ট করা আবেদনে কত টাকা — এডমিন প্যানেল থেকে সেট করা রেট, সবার জন্য একই, লাইভ */
+let payRate = 0;
+let payRateUnsub = null;
+function startPayRate(){
+  if (payRateUnsub || !db) return;
+  payRateUnsub = onSnapshot(doc(db, 'config', 'payRate'), (snap) => {
+    payRate = (snap.exists() && typeof snap.data().perApproved === 'number') ? snap.data().perApproved : 0;
+    renderBalance();
+  }, () => {});
+}
+
+function calcBalance(){
+  const acceptedCount = Object.values(myData).filter(d => d.status === 'accepted').length;
+  const earned = acceptedCount * payRate;
+  const claimed = Object.values(myWds).reduce((s, w) => s + (w.status !== 'rejected' ? (w.amount || 0) : 0), 0);
+  return { acceptedCount, available: Math.max(0, earned - claimed) };
+}
+
+function renderBalance(){
+  const { acceptedCount, available } = calcBalance();
+  balanceAmt.textContent = '৳ ' + bn(available);
+  balanceDetail.textContent = payRate > 0
+    ? ('প্রতি এক্সেপ্ট করা আবেদনে ৳ ' + bn(payRate) + ' — আপনার ' + bn(acceptedCount) + 'টি আবেদন এক্সেপ্ট হয়েছে')
+    : 'এডমিন এখনো প্রতি আবেদনের রেট নির্ধারণ করেননি।';
+  const hasPendingAny = Object.values(myWds).some(w => w.status === 'pending');
+  $('wd-send').disabled = !selAcc || available < MIN_WITHDRAW || hasPendingAny;
+}
 
 $('wd-open').addEventListener('click', () => {
   wdCard.hidden = !wdCard.hidden;
@@ -523,6 +567,7 @@ function stopWd(){
   Object.keys(myWds).forEach(k => delete myWds[k]);
   selAcc = null;
   renderAccs(); renderWds();
+  renderBalance();
 }
 function startWd(uid){
   stopWd();
@@ -536,6 +581,7 @@ function startWd(uid){
     Object.keys(myWds).forEach(k => delete myWds[k]);
     qs.docs.forEach(d => { myWds[d.id] = d.data(); });
     renderWds();
+    renderBalance();
   }, () => {});
 }
 
@@ -561,12 +607,12 @@ function renderAccs(){
       try { await deleteDoc(doc(db, 'payAccounts', id)); } catch(err){}
     });
     row.appendChild(del);
-    const pick = () => { selAcc = id; renderAccs(); };
+    const pick = () => { selAcc = id; renderAccs(); renderBalance(); };
     row.addEventListener('click', pick);
     row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pick(); } });
     list.appendChild(row);
   });
-  $('wd-send').disabled = !selAcc;
+  renderBalance();
 }
 
 function renderWds(){
@@ -619,6 +665,7 @@ $('acc-add').addEventListener('click', async () => {
     selAcc = ref.id;
     $('acc-number').value = '';
     showMsg(accMsg, 'success', METHOD_NAME[method] + ' অ্যাকাউন্ট যোগ হয়েছে ✓');
+    renderBalance();
   } catch (err) {
     showMsg(accMsg, 'error', 'যোগ করা যায়নি। আবার চেষ্টা করুন।');
   } finally { btn.disabled = false; }
@@ -630,12 +677,14 @@ $('wd-send').addEventListener('click', async () => {
   if (!db || !user) return;
   const acc = myAccs[selAcc];
   if (!acc){ showMsg(wdMsg, 'error', 'আগে একটি অ্যাকাউন্ট যোগ করে বেছে নিন।'); return; }
-  const amount = parseInt(en($('wd-amount').value), 10);
+
+  const { available } = calcBalance();
+  const amount = available;
   if (!amount || amount < MIN_WITHDRAW){
-    showMsg(wdMsg, 'error', 'সর্বনিম্ন ৳ ' + bn(MIN_WITHDRAW) + ' উত্তোলন করা যাবে।'); return;
+    showMsg(wdMsg, 'error', 'সর্বনিম্ন ৳ ' + bn(MIN_WITHDRAW) + ' ব্যালেন্স জমা হলে উত্তোলন করা যাবে।'); return;
   }
-  const hasPending = Object.values(myWds).some(w => w.status === 'pending' && w.number === acc.number && w.amount === amount);
-  if (hasPending){ showMsg(wdMsg, 'error', 'একই রিকুয়েস্ট ইতিমধ্যে পেন্ডিং আছে।'); return; }
+  const hasPending = Object.values(myWds).some(w => w.status === 'pending');
+  if (hasPending){ showMsg(wdMsg, 'error', 'একটি রিকুয়েস্ট ইতিমধ্যে পেন্ডিং আছে।'); return; }
 
   const firstApp = Object.values(myData)[0];
   const btn = $('wd-send');
@@ -650,12 +699,12 @@ $('wd-send').addEventListener('click', async () => {
       ownerUid: user.uid,
       createdAt: serverTimestamp()
     });
-    $('wd-amount').value = '';
     showMsg(wdMsg, 'success', 'রিকুয়েস্ট এডমিনের কাছে পাঠানো হয়েছে ✓');
   } catch (err) {
     showMsg(wdMsg, 'error', 'পাঠানো যায়নি। আবার চেষ্টা করুন।');
   } finally {
-    btn.disabled = !selAcc; btn.textContent = 'রিকুয়েস্ট পাঠান';
+    renderBalance();
+    btn.textContent = 'সম্পূর্ণ ব্যালেন্স উত্তোলন করুন';
   }
 });
 
@@ -672,7 +721,7 @@ if (auth){
       }
       if (user.isAnonymous){
         wdWrap.hidden = false;
-        startMine(user.uid); startWd(user.uid);
+        startMine(user.uid); startWd(user.uid); startPayRate();
         return;
       }
       // এডমিন হিসেবে লগইন করা অবস্থায় এই পেজ খুললে সরাসরি প্যানেলে পাঠিয়ে দিন
