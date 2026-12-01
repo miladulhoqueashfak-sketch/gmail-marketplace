@@ -105,6 +105,25 @@ td.email-cell{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-s
 .badge.no .dot{ background:var(--danger); }
 .amt{ font-weight:700; }
 .empty{ color:var(--muted); font-size:.95rem; padding:9px 0; }
+.sub-title{ font-size:.96rem; font-weight:700; margin:20px 0 11px; }
+.sub-title:first-of-type{ margin-top:0; }
+label{ display:block; font-size:.9rem; color:var(--muted); margin:0 0 7px; }
+.field{ margin-bottom:16px; }
+input[type=text]{
+  width:100%; padding:13px 14px; border-radius:10px; border:1px solid var(--border);
+  background:var(--bg); color:var(--fg); font:inherit; font-size:1.05rem;
+}
+input:focus-visible, button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+button.primary{
+  width:100%; padding:14px; border:none; border-radius:10px;
+  background:var(--accent); color:var(--accent-fg); font:inherit; font-weight:700; font-size:1.03rem;
+  cursor:pointer;
+}
+button.primary:disabled{ opacity:.6; cursor:default; }
+button.primary:hover:not(:disabled){ filter:brightness(1.06); }
+.msg{ font-size:.9rem; margin-top:13px; padding:11px 13px; border-radius:10px; display:none; line-height:1.5; }
+.msg.error{ display:block; color:var(--danger); background:var(--danger-bg); }
+.msg.success{ display:block; color:var(--ok-fg); background:var(--ok-bg); }
 [hidden]{ display:none!important; }
 @media (max-width:480px){
   html{ font-size:16px; }
@@ -128,24 +147,50 @@ td.email-cell{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-s
     <p>যাচাই করা হচ্ছে…</p>
   </div>
 
+  <!-- পেমেন্ট রেট -->
+  <div class="card" id="rate-card" hidden>
+    <div class="card-head">
+      <h2>পেমেন্ট রেট<small>প্রতিটি এক্সেপ্ট করা আবেদনের বিনিময়ে গেস্ট কত টাকা পাবে, সেটা এখানে ঠিক করুন</small></h2>
+    </div>
+    <div class="field">
+      <label for="rate-input">প্রতি এক্সেপ্ট করা আবেদনে (৳)</label>
+      <input type="text" id="rate-input" inputmode="numeric" placeholder="যেমন: 20" autocomplete="off">
+    </div>
+    <button class="primary" id="rate-save" type="button">রেট সেভ করুন</button>
+    <div class="msg" id="rate-msg" role="status" aria-live="polite"></div>
+  </div>
+
   <!-- আবেদনের তালিকা -->
   <div class="card" id="admin-card" hidden>
     <div class="card-head">
-      <h2>সদস্য আবেদন<small>এক্সেপ্ট করলে ওয়েটিং বদলে এক্সেপ্ট হবে</small></h2>
+      <h2>সদস্য আবেদন<small>এক্সেপ্ট করলে আবেদনটি নিচের "এক্সেপ্ট করা" তালিকায় চলে যাবে</small></h2>
     </div>
     <div class="stats">
       <div class="stat"><b id="st-total">0</b><span>মোট আবেদন</span></div>
       <div class="stat"><b id="st-wait">0</b><span>ওয়েটিং</span></div>
       <div class="stat"><b id="st-ok">0</b><span>এক্সেপ্ট</span></div>
     </div>
+
+    <div class="sub-title">ওয়েটিং</div>
     <div class="admin-wrap">
       <table>
         <thead>
           <tr><th>জিমেইল</th><th>পাসওয়ার্ড</th><th>অবস্থা</th><th></th></tr>
         </thead>
-        <tbody id="admin-rows"></tbody>
+        <tbody id="admin-rows-wait"></tbody>
       </table>
-      <div class="empty" id="admin-empty" hidden>এখনো কোনো আবেদন জমা পড়েনি।</div>
+      <div class="empty" id="admin-empty-wait" hidden>কোনো ওয়েটিং আবেদন নেই।</div>
+    </div>
+
+    <div class="sub-title">এক্সেপ্ট করা</div>
+    <div class="admin-wrap">
+      <table>
+        <thead>
+          <tr><th>জিমেইল</th><th>পাসওয়ার্ড</th><th>অবস্থা</th></tr>
+        </thead>
+        <tbody id="admin-rows-ok"></tbody>
+      </table>
+      <div class="empty" id="admin-empty-ok" hidden>এখনো কেউ এক্সেপ্ট হয়নি।</div>
     </div>
   </div>
 
@@ -168,14 +213,17 @@ td.email-cell{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-s
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getFirestore, collection, doc, getDoc, updateDoc, onSnapshot, query, orderBy
+  getFirestore, collection, doc, getDoc, setDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { $, bn, makeBadge, wdBadge, METHOD_NAME } from "./common.js";
+import { $, bn, en, showMsg, clearMsg, makeBadge, wdBadge, METHOD_NAME } from "./common.js";
 
 const checkingCard = $('checking-card');
-const adminCard = $('admin-card'), adminRows = $('admin-rows'), adminEmpty = $('admin-empty');
+const rateCard = $('rate-card'), rateInput = $('rate-input'), rateMsg = $('rate-msg');
+const adminCard = $('admin-card');
+const adminRowsWait = $('admin-rows-wait'), adminEmptyWait = $('admin-empty-wait');
+const adminRowsOk = $('admin-rows-ok'), adminEmptyOk = $('admin-empty-ok');
 const adminWdCard = $('admin-wd-card');
 const who = $('who');
 
@@ -191,13 +239,15 @@ if (!db){
 }
 
 function renderAdmin(qs){
-  adminRows.innerHTML = '';
+  adminRowsWait.innerHTML = '';
+  adminRowsOk.innerHTML = '';
   let wait = 0, ok = 0;
   $('st-total').textContent = bn(qs.size);
-  adminEmpty.hidden = !qs.empty;
+
   qs.docs.forEach((d) => {
     const data = d.data() || {};
-    if (data.status === 'accepted') ok++; else wait++;
+    const accepted = data.status === 'accepted';
+    if (accepted) ok++; else wait++;
 
     const tr = document.createElement('tr');
 
@@ -213,8 +263,10 @@ function renderAdmin(qs){
     tdS.appendChild(makeBadge(data.status));
     tr.appendChild(tdS);
 
-    const tdA = document.createElement('td');
-    if (data.status !== 'accepted'){
+    if (accepted){
+      adminRowsOk.appendChild(tr);
+    } else {
+      const tdA = document.createElement('td');
       const btn = document.createElement('button');
       btn.className = 'accept-btn';
       btn.textContent = 'এক্সেপ্ট করুন';
@@ -224,13 +276,44 @@ function renderAdmin(qs){
         catch (err) { btn.disabled = false; btn.textContent = 'এক্সেপ্ট করুন'; }
       });
       tdA.appendChild(btn);
+      tr.appendChild(tdA);
+      adminRowsWait.appendChild(tr);
     }
-    tr.appendChild(tdA);
-    adminRows.appendChild(tr);
   });
+
+  adminEmptyWait.hidden = wait > 0;
+  adminEmptyOk.hidden = ok > 0;
   $('st-wait').textContent = bn(wait);
   $('st-ok').textContent = bn(ok);
 }
+
+/* ---------- পেমেন্ট রেট ---------- */
+async function loadRate(){
+  try {
+    const snap = await getDoc(doc(db, 'config', 'payRate'));
+    if (snap.exists() && typeof snap.data().perApproved === 'number'){
+      rateInput.value = String(snap.data().perApproved);
+    }
+  } catch (e) {}
+}
+
+$('rate-save').addEventListener('click', async () => {
+  clearMsg(rateMsg);
+  const value = parseInt(en(rateInput.value), 10);
+  if (!Number.isFinite(value) || value < 0){
+    showMsg(rateMsg, 'error', 'সঠিক একটা সংখ্যা দিন (০ বা তার বেশি)।'); return;
+  }
+  const btn = $('rate-save');
+  btn.disabled = true; btn.textContent = 'সেভ হচ্ছে…';
+  try {
+    await setDoc(doc(db, 'config', 'payRate'), { perApproved: value, updatedAt: serverTimestamp() });
+    showMsg(rateMsg, 'success', 'রেট সেভ হয়েছে ✓ — প্রতি এক্সেপ্ট করা আবেদনে ৳ ' + bn(value));
+  } catch (err) {
+    showMsg(rateMsg, 'error', 'সেভ করা যায়নি। আবার চেষ্টা করুন।');
+  } finally {
+    btn.disabled = false; btn.textContent = 'রেট সেভ করুন';
+  }
+});
 
 function renderAdminWd(qs){
   const body = $('awd-rows');
@@ -316,13 +399,16 @@ if (auth && db){
     }
 
     checkingCard.hidden = true;
+    rateCard.hidden = false;
     adminCard.hidden = false;
     adminWdCard.hidden = false;
     who.textContent = user.displayName ? (user.displayName + ' হিসেবে লগইন আছেন') : '';
 
+    loadRate();
+
     adminUnsub = onSnapshot(query(collection(db, 'signups'), orderBy('createdAt', 'desc')), renderAdmin, () => {
-      adminEmpty.hidden = false;
-      adminEmpty.textContent = 'তালিকা লোড করা যায়নি — Firestore rules দেখুন।';
+      adminEmptyWait.hidden = false;
+      adminEmptyWait.textContent = 'তালিকা লোড করা যায়নি — Firestore rules দেখুন।';
     });
     adminWdUnsub = onSnapshot(query(collection(db, 'withdrawals'), orderBy('createdAt', 'desc')), renderAdminWd, () => {});
   });
