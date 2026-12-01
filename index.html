@@ -56,8 +56,10 @@ body{
 .masthead{ display:flex; flex-direction:column; gap:5px; }
 .masthead h1{ font-size:1.7rem; font-weight:700; margin:0; letter-spacing:-0.01em; }
 .masthead p{ margin:0; color:var(--muted); font-size:.98rem; line-height:1.55; }
+.top-balance{ display:flex; align-items:baseline; gap:10px; margin-top:4px; }
+.top-balance span{ color:var(--muted); font-size:.98rem; }
+.top-balance b{ color:var(--accent); font-size:1.5rem; font-weight:700; }
 
-/* এডমিন কর্নার লিঙ্ক — পেজের উপরে ডান কোনায় ছোট করে বসানো */
 .admin-corner{
   position:fixed;
   top: max(14px, env(safe-area-inset-top,0px));
@@ -122,7 +124,6 @@ a.link{ color:var(--accent); font-size:.9rem; text-decoration:underline; text-un
 .msg.error{ display:block; color:var(--danger); background:var(--danger-bg); }
 .msg.success{ display:block; color:var(--ok-fg); background:var(--ok-bg); }
 
-/* জমার তালিকা */
 .items{ display:flex; flex-direction:column; gap:11px; margin:0; padding:0; list-style:none; }
 .item{
   border:1px solid var(--border); border-radius:11px; background:var(--bg);
@@ -149,7 +150,6 @@ a.link{ color:var(--accent); font-size:.9rem; text-decoration:underline; text-un
 .badge.no{ background:var(--danger-bg); color:var(--danger); }
 .badge.no .dot{ background:var(--danger); }
 
-/* টাকা উত্তোলন */
 button.outline{
   width:100%; padding:14px; border-radius:10px; background:transparent; color:var(--accent);
   border:1.5px solid var(--accent); font:inherit; font-weight:700; font-size:1.03rem; cursor:pointer;
@@ -176,7 +176,6 @@ button.outline:hover{ background:var(--surface); }
 .acc .del{ background:none; border:none; color:var(--danger); font:inherit; font-size:.84rem; cursor:pointer; padding:6px; }
 .amt{ font-weight:700; }
 
-/* লকড ব্যালেন্স বক্স — এডমিনের নির্ধারণ করা রেট অনুযায়ী স্বয়ংক্রিয়ভাবে হিসাব হয়, কেউ নিজে বদলাতে পারবে না */
 .balance-box{
   display:flex; flex-direction:column; gap:4px; align-items:center; text-align:center;
   border:1.5px dashed var(--accent); border-radius:12px; background:var(--ok-bg);
@@ -204,7 +203,10 @@ button.outline:hover{ background:var(--surface); }
 <div class="wrap">
   <div class="masthead">
     <h1>সদস্য নিবন্ধন</h1>
-    <p>জিমেইল ও পাসওয়ার্ড দিয়ে আবেদন করুন — এডমিন যাচাই করার পর অবস্থা পরিবর্তন হবে।</p>
+    <div class="top-balance">
+      <span>আপনার ব্যালেন্স</span>
+      <b id="top-balance">৳ ০</b>
+    </div>
   </div>
 
   <div class="msg error" id="webview-warn" style="margin:0" hidden>
@@ -215,7 +217,6 @@ button.outline:hover{ background:var(--surface); }
     </div>
   </div>
 
-  <!-- আবেদন ফর্ম -->
   <div class="card">
     <div class="card-head">
       <h2>আবেদন ফর্ম<small>জমা দিলে নিচে আপনার আবেদন দেখা যাবে</small></h2>
@@ -239,7 +240,6 @@ button.outline:hover{ background:var(--surface); }
     </form>
   </div>
 
-  <!-- আমার জমা দেওয়া আবেদন -->
   <div class="card" id="mine-card" hidden>
     <div class="card-head">
       <h2>আপনার জমা দেওয়া আবেদন<small id="mine-sub"></small></h2>
@@ -248,7 +248,6 @@ button.outline:hover{ background:var(--surface); }
     <ul class="items" id="mine-list"></ul>
   </div>
 
-  <!-- টাকা উত্তোলন (গেস্ট) -->
   <div id="wd-wrap" hidden>
     <button class="outline" id="wd-open" type="button">💸 টাকা উত্তোলন</button>
 
@@ -312,7 +311,6 @@ const submitBtn = $('submit-btn'), formMsg = $('form-msg');
 const mineCard = $('mine-card'), mineList = $('mine-list'), mineCount = $('mine-count'), mineSub = $('mine-sub');
 const adminCorner = $('admin-corner');
 
-/* ---------- Firebase শুরু ---------- */
 let db = null, auth = null;
 const configured = !String(firebaseConfig.apiKey).startsWith('YOUR_');
 if (configured){
@@ -329,8 +327,6 @@ if (!db){
   submitBtn.disabled = true;
 }
 
-/* Messenger/Instagram/অন্য অ্যাপের ভেতরের ব্রাউজারে স্টোরেজ ঠিকমতো থাকে না, ফলে প্রতিবার নতুন গেস্ট তৈরি হয় —
-   সেই অ্যাপ-ব্রাউজার শনাক্ত করে ব্যবহারকারীকে আসল Chrome-এ খুলতে বলা হচ্ছে */
 (function(){
   const ua = navigator.userAgent || '';
   const isInApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Twitter|WhatsApp/i.test(ua);
@@ -349,7 +345,6 @@ if (!db){
   });
 })();
 
-/* গেস্ট সেশন যেন ব্রাউজারে স্থায়ীভাবে (রিলোড/পেজ বন্ধ করেও) থেকে যায় — তাই persistence স্পষ্টভাবে সেট করা হচ্ছে */
 async function ensurePersistence(){
   if (!auth) return;
   try { await setPersistence(auth, indexedDBLocalPersistence); }
@@ -358,14 +353,12 @@ async function ensurePersistence(){
   }
 }
 
-/* এডমিন ইতিমধ্যে রেজিস্ট্রেশন করে থাকলেই শুধু কর্নার লিঙ্কটা দেখানো হবে (নাহলে একদম লুকানো থাকবে) */
 if (db){
   getDoc(doc(db, 'config', 'admin')).then((snap) => {
     if (snap.exists()) adminCorner.hidden = false;
   }).catch(() => {});
 }
 
-/* ---------- পাসওয়ার্ড দেখুন / লুকান ও শক্তি ---------- */
 pwToggle.addEventListener('click', () => {
   const show = pwEl.type === 'password';
   pwEl.type = show ? 'text' : 'password';
@@ -392,7 +385,6 @@ pwEl.addEventListener('input', () => {
   sBar.style.width = w; sBar.style.background = c; sText.textContent = t;
 });
 
-/* ---------- গেস্টের নিজের আবেদন (শুধু নিজের uid-এর ডাটা) ---------- */
 const myData = {};
 let myUnsub = null;
 let freshId = null;
@@ -462,7 +454,6 @@ function renderMine(){
   });
 }
 
-/* ---------- জমা দিন ---------- */
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!db) return;
@@ -510,7 +501,6 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
-/* ============ টাকা উত্তোলন ============ */
 const wdWrap = $('wd-wrap'), wdCard = $('wd-card'), wdListCard = $('wd-list-card');
 const accMsg = $('acc-msg'), wdMsg = $('wd-msg');
 const balanceAmt = $('balance-amt'), balanceDetail = $('balance-detail');
@@ -519,20 +509,25 @@ let method = 'bkash', selAcc = null;
 const myAccs = {}, myWds = {};
 let accUnsub = null, wdUnsub = null;
 
-/* প্রতি এক্সেপ্ট করা আবেদনে কত টাকা — এডমিন প্যানেল থেকে সেট করা রেট, সবার জন্য একই, লাইভ */
-let payRate = 0;
+/* এডমিনের সেট করা ধাপ-ভিত্তিক রেট — লাইভ */
+let payTiers = [], payExtra = 0;
 let payRateUnsub = null;
 function startPayRate(){
   if (payRateUnsub || !db) return;
   payRateUnsub = onSnapshot(doc(db, 'config', 'payRate'), (snap) => {
-    payRate = (snap.exists() && typeof snap.data().perApproved === 'number') ? snap.data().perApproved : 0;
+    const d = snap.exists() ? snap.data() : {};
+    payTiers = Array.isArray(d.tiers)
+      ? d.tiers.map(t => Number(t && typeof t === 'object' ? (t.amount ?? t.rate ?? t.pay ?? t.value) : t) || 0)
+      : [];
+    payExtra = typeof d.extraPerApp === 'number' ? d.extraPerApp : 0;
     renderBalance();
   }, () => {});
 }
 
 function calcBalance(){
   const acceptedCount = Object.values(myData).filter(d => d.status === 'accepted').length;
-  const earned = acceptedCount * payRate;
+  let earned = 0;
+  for (let i = 0; i < acceptedCount; i++) earned += i < payTiers.length ? payTiers[i] : payExtra;
   const claimed = Object.values(myWds).reduce((s, w) => s + (w.status !== 'rejected' ? (w.amount || 0) : 0), 0);
   return { acceptedCount, available: Math.max(0, earned - claimed) };
 }
@@ -540,9 +535,10 @@ function calcBalance(){
 function renderBalance(){
   const { acceptedCount, available } = calcBalance();
   balanceAmt.textContent = '৳ ' + bn(available);
-  balanceDetail.textContent = payRate > 0
-    ? ('প্রতি এক্সেপ্ট করা আবেদনে ৳ ' + bn(payRate) + ' — আপনার ' + bn(acceptedCount) + 'টি আবেদন এক্সেপ্ট হয়েছে')
-    : 'এডমিন এখনো প্রতি আবেদনের রেট নির্ধারণ করেননি।';
+  $('top-balance').textContent = '৳ ' + bn(available);
+  balanceDetail.textContent = (payTiers.length || payExtra > 0)
+    ? ('আপনার ' + bn(acceptedCount) + 'টি আবেদন এক্সেপ্ট হয়েছে')
+    : 'এডমিন এখনো রেট নির্ধারণ করেননি।';
   const hasPendingAny = Object.values(myWds).some(w => w.status === 'pending');
   $('wd-send').disabled = !selAcc || available < MIN_WITHDRAW || hasPendingAny;
 }
@@ -708,7 +704,6 @@ $('wd-send').addEventListener('click', async () => {
   }
 });
 
-/* ---------- লগইন অবস্থা: এই পেজে শুধু গেস্ট (অ্যানোনিমাস) ব্যবহারকারী ---------- */
 if (auth){
   ensurePersistence().then(() => {
     onAuthStateChanged(auth, (user) => {
@@ -724,7 +719,6 @@ if (auth){
         startMine(user.uid); startWd(user.uid); startPayRate();
         return;
       }
-      // এডমিন হিসেবে লগইন করা অবস্থায় এই পেজ খুললে সরাসরি প্যানেলে পাঠিয়ে দিন
       location.href = 'admin-panel.html';
     });
   });
