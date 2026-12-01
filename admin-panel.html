@@ -34,7 +34,7 @@
   --bg:#11161b; --surface:#1a2129; --border:#2a333c;
   --fg:#e9eef2; --muted:#9aa7b2;
   --accent:#5fcbac; --accent-fg:#0c1a16;
-  --wait-bg:#3a2d10; --wait-fg:#f0c477; --wait-dot:#2fa360;
+  --wait-bg:#3a2d10; --wait-fg:#f0c477; --wait-dot:#e8a33d;
   --ok-bg:#143321; --ok-fg:#8fe0b5; --ok-dot:#2fa360;
   --danger:#ff9478; --danger-bg:#3a1d16;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
@@ -121,14 +121,43 @@ button.primary{
 }
 button.primary:disabled{ opacity:.6; cursor:default; }
 button.primary:hover:not(:disabled){ filter:brightness(1.06); }
+button.outline{
+  width:100%; padding:11px; border-radius:10px; background:transparent; color:var(--accent);
+  border:1.5px dashed var(--accent); font:inherit; font-weight:700; font-size:.97rem; cursor:pointer;
+  margin-bottom:18px;
+}
+button.outline:hover{ background:var(--bg); }
 .msg{ font-size:.9rem; margin-top:13px; padding:11px 13px; border-radius:10px; display:none; line-height:1.5; }
 .msg.error{ display:block; color:var(--danger); background:var(--danger-bg); }
 .msg.success{ display:block; color:var(--ok-fg); background:var(--ok-bg); }
+
+/* টায়ার্ড রেট */
+.tier-row{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.tier-label{
+  flex:none; width:96px; font-size:.95rem; font-weight:600; line-height:1.3;
+}
+.tier-row .money{ position:relative; flex:1; min-width:0; }
+.tier-row .money span{
+  position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none;
+}
+.tier-row .money input{ padding-left:32px; }
+.tier-del{
+  flex:none; width:40px; height:40px; border-radius:10px; border:1px solid var(--border);
+  background:var(--bg); color:var(--danger); font:inherit; font-size:1.1rem; cursor:pointer;
+}
+.tier-del[hidden]{ display:none; }
+.tier-spacer{ flex:none; width:40px; }
+.note{
+  font-size:.86rem; color:var(--muted); line-height:1.55; margin:0 0 16px; padding:11px 13px;
+  border:1px dashed var(--border); border-radius:10px;
+}
+.note b{ color:var(--fg); }
 [hidden]{ display:none!important; }
 @media (max-width:480px){
   html{ font-size:16px; }
   .card{ padding:18px; }
   .wrap{ gap:16px; }
+  .tier-label{ width:82px; font-size:.9rem; }
 }
 </style>
 </head>
@@ -147,15 +176,22 @@ button.primary:hover:not(:disabled){ filter:brightness(1.06); }
     <p>যাচাই করা হচ্ছে…</p>
   </div>
 
-  <!-- পেমেন্ট রেট -->
+  <!-- পেমেন্ট রেট (ধাপ অনুযায়ী) -->
   <div class="card" id="rate-card" hidden>
     <div class="card-head">
-      <h2>পেমেন্ট রেট<small>প্রতিটি এক্সেপ্ট করা আবেদনের বিনিময়ে গেস্ট কত টাকা পাবে, সেটা এখানে ঠিক করুন</small></h2>
+      <h2>পেমেন্ট রেট<small>একজন গেস্টের এক্সেপ্ট হওয়া আবেদনের সংখ্যা অনুযায়ী সে মোট কত টাকা পাবে, সেটা ঠিক করুন</small></h2>
     </div>
+
+    <div id="tier-list"></div>
+    <button class="outline" id="tier-add" type="button">+ আরেকটি ধাপ যোগ করুন</button>
+
     <div class="field">
-      <label for="rate-input">প্রতি এক্সেপ্ট করা আবেদনে (৳)</label>
-      <input type="text" id="rate-input" inputmode="numeric" placeholder="যেমন: 20" autocomplete="off">
+      <label for="extra-input">ধাপের পরে প্রতিটি অতিরিক্ত আবেদনে (৳)</label>
+      <input type="text" id="extra-input" inputmode="numeric" placeholder="খালি রাখলে শেষ ধাপের বাড়তি টাকাই ধরা হবে" autocomplete="off">
     </div>
+
+    <div class="note" id="rate-preview"></div>
+
     <button class="primary" id="rate-save" type="button">রেট সেভ করুন</button>
     <div class="msg" id="rate-msg" role="status" aria-live="polite"></div>
   </div>
@@ -220,7 +256,8 @@ import { firebaseConfig } from "./firebase-config.js";
 import { $, bn, en, showMsg, clearMsg, makeBadge, wdBadge, METHOD_NAME } from "./common.js";
 
 const checkingCard = $('checking-card');
-const rateCard = $('rate-card'), rateInput = $('rate-input'), rateMsg = $('rate-msg');
+const rateCard = $('rate-card'), rateMsg = $('rate-msg');
+const tierList = $('tier-list'), extraInput = $('extra-input'), ratePreview = $('rate-preview');
 const adminCard = $('admin-card');
 const adminRowsWait = $('admin-rows-wait'), adminEmptyWait = $('admin-empty-wait');
 const adminRowsOk = $('admin-rows-ok'), adminEmptyOk = $('admin-empty-ok');
@@ -287,33 +324,148 @@ function renderAdmin(qs){
   $('st-ok').textContent = bn(ok);
 }
 
-/* ---------- পেমেন্ট রেট ---------- */
+/* ---------- পেমেন্ট রেট (ধাপ অনুযায়ী) ---------- */
+const MAX_TIERS = 50;
+let tiers = ['10', '25', '42'];   // tiers[i] = (i+1)টি এক্সেপ্ট হলে মোট টাকা
+let extraRaw = '';
+
+const num = (v) => { const n = parseInt(en(v), 10); return Number.isFinite(n) ? n : NaN; };
+
+function lastIncrement(arr){
+  const n = arr.length;
+  if (n === 0) return 0;
+  if (n === 1) return arr[0];
+  return Math.max(0, arr[n - 1] - arr[n - 2]);
+}
+
+function renderTiers(){
+  tierList.innerHTML = '';
+  tiers.forEach((val, i) => {
+    const row = document.createElement('div');
+    row.className = 'tier-row';
+
+    const lab = document.createElement('div');
+    lab.className = 'tier-label';
+    lab.textContent = bn(i + 1) + 'টি হলে';
+    row.appendChild(lab);
+
+    const money = document.createElement('div');
+    money.className = 'money';
+    const sym = document.createElement('span');
+    sym.textContent = '৳';
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off';
+    inp.placeholder = 'মোট টাকা';
+    inp.value = val;
+    inp.setAttribute('aria-label', bn(i + 1) + 'টি এক্সেপ্ট হলে মোট টাকা');
+    inp.addEventListener('input', () => { tiers[i] = inp.value; updatePreview(); });
+    money.appendChild(sym); money.appendChild(inp);
+    row.appendChild(money);
+
+    if (tiers.length > 1 && i === tiers.length - 1){
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'tier-del'; del.textContent = '✕';
+      del.setAttribute('aria-label', 'শেষ ধাপ মুছুন');
+      del.addEventListener('click', () => { tiers.pop(); renderTiers(); });
+      row.appendChild(del);
+    } else {
+      const sp = document.createElement('div');
+      sp.className = 'tier-spacer';
+      row.appendChild(sp);
+    }
+    tierList.appendChild(row);
+  });
+  $('tier-add').hidden = tiers.length >= MAX_TIERS;
+  updatePreview();
+}
+
+$('tier-add').addEventListener('click', () => {
+  if (tiers.length >= MAX_TIERS) return;
+  const prev = tiers.map(num);
+  const last = prev[prev.length - 1];
+  const inc = prev.length >= 2 ? Math.max(0, prev[prev.length - 1] - prev[prev.length - 2]) : (Number.isFinite(last) ? last : 0);
+  tiers.push(Number.isFinite(last) ? String(last + inc) : '');
+  renderTiers();
+});
+
+extraInput.addEventListener('input', () => { extraRaw = extraInput.value; updatePreview(); });
+
+// কতটি আবেদনে কত টাকা — বর্তমান ফর্ম অনুযায়ী
+function calc(n, arr, extra){
+  if (n <= 0) return 0;
+  if (n <= arr.length) return arr[n - 1];
+  return arr[arr.length - 1] + (n - arr.length) * extra;
+}
+
+function currentValues(){
+  const arr = tiers.map(num);
+  if (arr.length === 0 || arr.some(x => !Number.isFinite(x) || x < 0)) return null;
+  let extra;
+  if (extraRaw.trim() === '') extra = lastIncrement(arr);
+  else { extra = num(extraRaw); if (!Number.isFinite(extra) || extra < 0) return null; }
+  return { arr, extra };
+}
+
+function updatePreview(){
+  const v = currentValues();
+  if (!v){ ratePreview.textContent = 'সব ঘরে সঠিক সংখ্যা দিন — তাহলে এখানে হিসাব দেখা যাবে।'; return; }
+  const n = v.arr.length;
+  const line = (k) => '<b>' + bn(k) + 'টি</b> হলে ৳ ' + bn(calc(k, v.arr, v.extra));
+  ratePreview.innerHTML = 'ধাপের পরে: ' + line(n + 1) + ' · ' + line(n + 2) +
+    ' (প্রতিটি অতিরিক্তে ৳ ' + bn(v.extra) + ')';
+}
+
 async function loadRate(){
   try {
     const snap = await getDoc(doc(db, 'config', 'payRate'));
-    if (snap.exists() && typeof snap.data().perApproved === 'number'){
-      rateInput.value = String(snap.data().perApproved);
+    if (snap.exists()){
+      const d = snap.data();
+      if (Array.isArray(d.tiers) && d.tiers.length){
+        tiers = d.tiers.map(x => String(x));
+        extraRaw = typeof d.extraPerApp === 'number' ? String(d.extraPerApp) : '';
+      } else if (typeof d.perApproved === 'number'){
+        // আগের এক-রেটের ডাটা থাকলে সেটা থেকে শুরু
+        tiers = [String(d.perApproved), String(d.perApproved * 2), String(d.perApproved * 3)];
+        extraRaw = String(d.perApproved);
+      }
     }
   } catch (e) {}
+  extraInput.value = extraRaw;
+  renderTiers();
 }
 
 $('rate-save').addEventListener('click', async () => {
   clearMsg(rateMsg);
-  const value = parseInt(en(rateInput.value), 10);
-  if (!Number.isFinite(value) || value < 0){
-    showMsg(rateMsg, 'error', 'সঠিক একটা সংখ্যা দিন (০ বা তার বেশি)।'); return;
+  const v = currentValues();
+  if (!v){
+    showMsg(rateMsg, 'error', 'প্রতিটি ঘরে সঠিক সংখ্যা দিন (০ বা তার বেশি)।'); return;
+  }
+  for (let i = 1; i < v.arr.length; i++){
+    if (v.arr[i] < v.arr[i - 1]){
+      showMsg(rateMsg, 'error', bn(i + 1) + 'টি আবেদনের টাকা ' + bn(i) + 'টির চেয়ে কম হতে পারে না।'); return;
+    }
   }
   const btn = $('rate-save');
   btn.disabled = true; btn.textContent = 'সেভ হচ্ছে…';
   try {
-    await setDoc(doc(db, 'config', 'payRate'), { perApproved: value, updatedAt: serverTimestamp() });
-    showMsg(rateMsg, 'success', 'রেট সেভ হয়েছে ✓ — প্রতি এক্সেপ্ট করা আবেদনে ৳ ' + bn(value));
+    await setDoc(doc(db, 'config', 'payRate'), {
+      tiers: v.arr,
+      extraPerApp: v.extra,
+      updatedAt: serverTimestamp()
+    });
+    tiers = v.arr.map(String);
+    extraRaw = String(v.extra);
+    extraInput.value = extraRaw;
+    renderTiers();
+    showMsg(rateMsg, 'success', 'রেট সেভ হয়েছে ✓');
   } catch (err) {
-    showMsg(rateMsg, 'error', 'সেভ করা যায়নি। আবার চেষ্টা করুন।');
+    showMsg(rateMsg, 'error', 'সেভ করা যায়নি — Firestore rules ও ইন্টারনেট দেখুন।');
   } finally {
     btn.disabled = false; btn.textContent = 'রেট সেভ করুন';
   }
 });
+
+renderTiers();
 
 function renderAdminWd(qs){
   const body = $('awd-rows');
