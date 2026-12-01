@@ -73,6 +73,7 @@ body{
   background:var(--accent); color:var(--accent-fg); font-weight:700; font-size:1rem;
   display:inline-flex; align-items:center; justify-content:center;
 }
+.count.alert{ background:var(--wait-dot); color:#1d1300; }
 .stats{ display:flex; gap:9px; margin-bottom:16px; flex-wrap:wrap; }
 .stat{ flex:1 1 100px; border:1px solid var(--border); background:var(--bg); border-radius:11px; padding:11px 13px; }
 .stat b{ display:block; font-size:1.4rem; }
@@ -91,6 +92,7 @@ td.email-cell{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-s
   padding:7px 12px; border-radius:8px; border:1px solid var(--danger); background:transparent; color:var(--danger);
   font:inherit; font-size:.86rem; font-weight:700; cursor:pointer; white-space:nowrap;
 }
+.reject-btn:disabled{ opacity:.5; cursor:default; }
 .row-btns{ display:flex; gap:7px; }
 .badge{
   display:inline-flex; align-items:center; gap:7px; padding:5px 12px; border-radius:999px;
@@ -176,24 +178,20 @@ button.outline:hover{ background:var(--bg); }
     <p>যাচাই করা হচ্ছে…</p>
   </div>
 
-  <!-- পেমেন্ট রেট (ধাপ অনুযায়ী) -->
-  <div class="card" id="rate-card" hidden>
+  <!-- উত্তোলন রিকুয়েস্ট (গুরুত্বপূর্ণ, তাই উপরে) -->
+  <div class="card" id="admin-wd-card" hidden>
     <div class="card-head">
-      <h2>পেমেন্ট রেট<small>একজন গেস্টের এক্সেপ্ট হওয়া আবেদনের সংখ্যা অনুযায়ী সে মোট কত টাকা পাবে, সেটা ঠিক করুন</small></h2>
+      <h2>উত্তোলন রিকুয়েস্ট<small id="awd-sub">পেমেন্ট পাঠানোর পর "পেইড" চাপুন</small></h2>
+      <span class="count" id="awd-count">0</span>
     </div>
-
-    <div id="tier-list"></div>
-    <button class="outline" id="tier-add" type="button">+ আরেকটি ধাপ যোগ করুন</button>
-
-    <div class="field">
-      <label for="extra-input">ধাপের পরে প্রতিটি অতিরিক্ত আবেদনে (৳)</label>
-      <input type="text" id="extra-input" inputmode="numeric" placeholder="খালি রাখলে শেষ ধাপের বাড়তি টাকাই ধরা হবে" autocomplete="off">
+    <div class="msg" id="awd-err"></div>
+    <div class="admin-wrap">
+      <table>
+        <thead><tr><th>মাধ্যম</th><th>নম্বর</th><th>টাকা</th><th>অবস্থা</th><th></th></tr></thead>
+        <tbody id="awd-rows"></tbody>
+      </table>
+      <div class="empty" id="awd-empty" hidden>কোনো উত্তোলন রিকুয়েস্ট নেই।</div>
     </div>
-
-    <div class="note" id="rate-preview"></div>
-
-    <button class="primary" id="rate-save" type="button">রেট সেভ করুন</button>
-    <div class="msg" id="rate-msg" role="status" aria-live="polite"></div>
   </div>
 
   <!-- আবেদনের তালিকা -->
@@ -230,19 +228,24 @@ button.outline:hover{ background:var(--bg); }
     </div>
   </div>
 
-  <!-- উত্তোলন রিকুয়েস্ট -->
-  <div class="card" id="admin-wd-card" hidden>
+  <!-- পেমেন্ট রেট (ধাপ অনুযায়ী) -->
+  <div class="card" id="rate-card" hidden>
     <div class="card-head">
-      <h2>উত্তোলন রিকুয়েস্ট<small>পেমেন্ট পাঠানোর পর "পেইড" চাপুন</small></h2>
-      <span class="count" id="awd-count">0</span>
+      <h2>পেমেন্ট রেট<small>একজন গেস্টের এক্সেপ্ট হওয়া আবেদনের সংখ্যা অনুযায়ী সে মোট কত টাকা পাবে, সেটা ঠিক করুন</small></h2>
     </div>
-    <div class="admin-wrap">
-      <table>
-        <thead><tr><th>মাধ্যম</th><th>নম্বর</th><th>টাকা</th><th>অবস্থা</th><th></th></tr></thead>
-        <tbody id="awd-rows"></tbody>
-      </table>
-      <div class="empty" id="awd-empty" hidden>কোনো উত্তোলন রিকুয়েস্ট নেই।</div>
+
+    <div id="tier-list"></div>
+    <button class="outline" id="tier-add" type="button">+ আরেকটি ধাপ যোগ করুন</button>
+
+    <div class="field">
+      <label for="extra-input">ধাপের পরে প্রতিটি অতিরিক্ত আবেদনে (৳)</label>
+      <input type="text" id="extra-input" inputmode="numeric" placeholder="খালি রাখলে শেষ ধাপের বাড়তি টাকাই ধরা হবে" autocomplete="off">
     </div>
+
+    <div class="note" id="rate-preview"></div>
+
+    <button class="primary" id="rate-save" type="button">রেট সেভ করুন</button>
+    <div class="msg" id="rate-msg" role="status" aria-live="polite"></div>
   </div>
 </div>
 
@@ -253,7 +256,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { $, bn, en, showMsg, clearMsg, makeBadge, wdBadge, METHOD_NAME } from "./common.js";
+import { $, bn, en, showMsg, clearMsg, makeBadge, wdBadge, fmtTime, METHOD_NAME } from "./common.js";
 
 const checkingCard = $('checking-card');
 const rateCard = $('rate-card'), rateMsg = $('rate-msg');
@@ -467,12 +470,24 @@ $('rate-save').addEventListener('click', async () => {
 
 renderTiers();
 
+/* ---------- উত্তোলন রিকুয়েস্ট ---------- */
 function renderAdminWd(qs){
   const body = $('awd-rows');
   body.innerHTML = '';
+  clearMsg($('awd-err'));
+
+  // পেন্ডিং আগে, তারপর নতুন থেকে পুরনো
+  const docs = qs.docs.slice().sort((a, b) => {
+    const pa = a.data().status === 'pending' ? 0 : 1;
+    const pb = b.data().status === 'pending' ? 0 : 1;
+    if (pa !== pb) return pa - pb;
+    return (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0);
+  });
+
   let pending = 0;
-  $('awd-empty').hidden = !qs.empty;
-  qs.docs.forEach((d) => {
+  $('awd-empty').hidden = docs.length > 0;
+
+  docs.forEach((d) => {
     const w = d.data() || {};
     if (w.status === 'pending') pending++;
     const tr = document.createElement('tr');
@@ -483,12 +498,10 @@ function renderAdminWd(qs){
 
     const t2 = document.createElement('td');
     t2.textContent = w.number;
-    if (w.applicantEmail){
-      const sm = document.createElement('div');
-      sm.style.cssText = 'font-size:.78rem;color:var(--muted);max-width:160px;overflow:hidden;text-overflow:ellipsis';
-      sm.textContent = w.applicantEmail;
-      t2.appendChild(sm);
-    }
+    const sub = document.createElement('div');
+    sub.style.cssText = 'font-size:.78rem;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    sub.textContent = (w.applicantEmail ? w.applicantEmail + ' · ' : '') + fmtTime(w.createdAt);
+    t2.appendChild(sub);
     tr.appendChild(t2);
 
     const t3 = document.createElement('td');
@@ -503,24 +516,36 @@ function renderAdminWd(qs){
     if (w.status === 'pending'){
       const box = document.createElement('div');
       box.className = 'row-btns';
-      const mk = (cls, txt, st) => {
+      const mk = (cls, txt, st, confirmText) => {
         const b = document.createElement('button');
-        b.className = cls; b.textContent = txt;
+        b.type = 'button'; b.className = cls; b.textContent = txt;
         b.addEventListener('click', async () => {
+          if (!confirm(confirmText)) return;
           box.querySelectorAll('button').forEach(x => x.disabled = true);
           try { await updateDoc(doc(db, 'withdrawals', d.id), { status: st }); }
-          catch (err) { box.querySelectorAll('button').forEach(x => x.disabled = false); }
+          catch (err) {
+            box.querySelectorAll('button').forEach(x => x.disabled = false);
+            showMsg($('awd-err'), 'error', 'আপডেট করা যায়নি — ইন্টারনেট ও Firestore rules দেখুন।');
+          }
         });
         return b;
       };
-      box.appendChild(mk('accept-btn', 'পেইড', 'paid'));
-      box.appendChild(mk('reject-btn', 'বাতিল', 'rejected'));
+      box.appendChild(mk('accept-btn', 'পেইড', 'paid',
+        '৳ ' + bn(w.amount) + ' ' + (METHOD_NAME[w.method] || w.method) + ' ' + w.number + '-এ পাঠিয়েছেন? পেইড মার্ক করবেন?'));
+      box.appendChild(mk('reject-btn', 'বাতিল', 'rejected',
+        'এই রিকুয়েস্ট বাতিল করবেন? টাকা ইউজারের ব্যালেন্সে ফেরত যাবে।'));
       t5.appendChild(box);
     }
     tr.appendChild(t5);
     body.appendChild(tr);
   });
-  $('awd-count').textContent = bn(pending);
+
+  const cnt = $('awd-count');
+  cnt.textContent = bn(pending);
+  cnt.classList.toggle('alert', pending > 0);
+  $('awd-sub').textContent = pending > 0
+    ? bn(pending) + 'টি রিকুয়েস্ট পেন্ডিং — পেমেন্ট পাঠানোর পর "পেইড" চাপুন'
+    : 'কোনো পেন্ডিং রিকুয়েস্ট নেই';
 }
 
 let adminUnsub = null, adminWdUnsub = null;
@@ -562,7 +587,9 @@ if (auth && db){
       adminEmptyWait.hidden = false;
       adminEmptyWait.textContent = 'তালিকা লোড করা যায়নি — Firestore rules দেখুন।';
     });
-    adminWdUnsub = onSnapshot(query(collection(db, 'withdrawals'), orderBy('createdAt', 'desc')), renderAdminWd, () => {});
+    adminWdUnsub = onSnapshot(collection(db, 'withdrawals'), renderAdminWd, () => {
+      showMsg($('awd-err'), 'error', 'রিকুয়েস্ট লোড করা যায়নি — Firestore rules দেখুন।');
+    });
   });
 }
 </script>
