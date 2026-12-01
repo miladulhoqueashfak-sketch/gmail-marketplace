@@ -194,6 +194,23 @@ button.outline:hover{ background:var(--surface); }
   .wrap{ gap:16px; }
   .admin-corner{ font-size:.78rem; padding:5px 11px; }
 }
+
+/* ===== Teddy ভালুক অ্যানিমেশন ===== */
+.tb-stage{display:flex;justify-content:center;margin:2px 0 14px;pointer-events:none}
+.tb-svg{width:min(250px,72%);height:auto;display:block;--px:0px;--py:0px}
+.tb-head{transform-origin:120px 150px;transition:transform .35s ease-out}
+.tb-pupil{transform:translate(var(--px),var(--py));transition:transform .18s ease-out}
+.tb-eye{transform-box:fill-box;transform-origin:center;animation:tb-blink 5s infinite}
+@keyframes tb-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+.tb-hand{transition:transform .5s cubic-bezier(.34,1.35,.5,1)}
+#tb-hl{transform:translate(98px,262px)}
+#tb-hr{transform:translate(142px,262px)}
+.tb-cover #tb-hl{transform:translate(101px,92px)}
+.tb-cover #tb-hr{transform:translate(139px,92px)}
+@media (prefers-reduced-motion:reduce){
+  .tb-head,.tb-pupil,.tb-hand{transition:none}
+  .tb-eye{animation:none}
+}
 </style>
 </head>
 <body>
@@ -221,6 +238,49 @@ button.outline:hover{ background:var(--surface); }
     <div class="card-head">
       <h2>আবেদন ফর্ম<small>জমা দিলে নিচে আপনার আবেদন দেখা যাবে</small></h2>
     </div>
+
+    <div class="tb-stage" aria-hidden="false">
+      <svg class="tb-svg" id="tb-svg" viewBox="0 0 240 200" role="img" aria-label="ভালুকের অ্যানিমেশন">
+        <defs>
+          <linearGradient id="tb-fur" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e8f0f5"/><stop offset="1" stop-color="#aebfcb"/>
+          </linearGradient>
+          <clipPath id="tb-mouth"><path d="M84 116 Q120 121 156 116 Q152 145 120 145 Q88 145 84 116Z"/></clipPath>
+        </defs>
+        <path d="M34 200 C38 158 70 142 120 142 C170 142 202 158 206 200Z" fill="url(#tb-fur)"/>
+        <path d="M66 146 Q120 172 174 146 L184 170 Q120 198 56 170Z" fill="#a8324e"/>
+        <path d="M100 176 L140 176 L144 200 L96 200Z" fill="#8c2640"/>
+        <g class="tb-head" id="tb-head">
+          <circle cx="50" cy="56" r="17" fill="url(#tb-fur)"/><circle cx="50" cy="57" r="8" fill="#a8324e"/>
+          <circle cx="190" cy="56" r="17" fill="url(#tb-fur)"/><circle cx="190" cy="57" r="8" fill="#a8324e"/>
+          <ellipse cx="120" cy="94" rx="82" ry="58" fill="url(#tb-fur)"/>
+          <ellipse cx="120" cy="113" rx="42" ry="26" fill="#f1f6f9"/>
+          <path d="M80 77 Q96 62 113 74 L111 83 Q96 75 82 85Z" fill="#37404c"/>
+          <path d="M160 77 Q144 62 127 74 L129 83 Q144 75 158 85Z" fill="#37404c"/>
+          <g class="tb-eye"><ellipse cx="97" cy="89" rx="9.5" ry="8.5" fill="#fff"/>
+            <g class="tb-pupil"><circle cx="97" cy="89" r="4.6" fill="#1d222a"/><circle cx="98.6" cy="87.4" r="1.4" fill="#fff"/></g></g>
+          <g class="tb-eye"><ellipse cx="143" cy="89" rx="9.5" ry="8.5" fill="#fff"/>
+            <g class="tb-pupil"><circle cx="143" cy="89" r="4.6" fill="#1d222a"/><circle cx="144.6" cy="87.4" r="1.4" fill="#fff"/></g></g>
+          <ellipse cx="120" cy="104" rx="7" ry="5" fill="#2a2f38"/>
+          <path d="M84 116 Q120 121 156 116 Q152 145 120 145 Q88 145 84 116Z" fill="#2a2f38"/>
+          <g clip-path="url(#tb-mouth)">
+            <rect x="80" y="113" width="80" height="13" fill="#fff"/>
+            <path d="M100 113V126M120 113V126M140 113V126" stroke="#cdd6dd" stroke-width="1.2"/>
+          </g>
+        </g>
+        <g class="tb-hand" id="tb-hl"><g transform="rotate(8)">
+          <rect x="-24" y="10" width="48" height="230" rx="18" fill="url(#tb-fur)"/>
+          <ellipse rx="29" ry="38" fill="url(#tb-fur)" stroke="#9fb3c1" stroke-width="1.5"/>
+          <path d="M-20 -30l3-14 6 12zM-8 -35l4-15 6 14zM5 -36l4-15 5 15zM17 -31l5-14 4 13z" fill="#2f3641"/>
+        </g></g>
+        <g class="tb-hand" id="tb-hr"><g transform="rotate(-8)">
+          <rect x="-24" y="10" width="48" height="230" rx="18" fill="url(#tb-fur)"/>
+          <ellipse rx="29" ry="38" fill="url(#tb-fur)" stroke="#9fb3c1" stroke-width="1.5"/>
+          <path d="M-20 -30l3-14 6 12zM-8 -35l4-15 6 14zM5 -36l4-15 5 15zM17 -31l5-14 4 13z" fill="#2f3641"/>
+        </g></g>
+      </svg>
+    </div>
+
     <form id="signup-form" novalidate>
       <div class="field">
         <label for="email">জিমেইল</label>
@@ -724,5 +784,54 @@ if (auth){
   });
 }
 </script>
+
+<script>
+/* Teddy ভালুক: ইমেইলে চোখ অনুসরণ করে, পাসওয়ার্ডে হাতে চোখ ঢাকে */
+(function () {
+  var em = document.getElementById('email');
+  var pw = document.getElementById('password');
+  var tg = document.getElementById('pw-toggle');
+  var svg = document.getElementById('tb-svg');
+  var head = document.getElementById('tb-head');
+  if (!em || !pw || !svg || !head) return;
+  var row = pw.closest('.pw-row') || pw.parentNode;
+  var pwActive = false;
+
+  function setLook(x, y, tilt) {
+    svg.style.setProperty('--px', x + 'px');
+    svg.style.setProperty('--py', y + 'px');
+    head.style.transform = 'translate(' + (tilt * 1.3) + 'px,0) rotate(' + tilt + 'deg)';
+  }
+  function center() { setLook(0, 0, 0); }
+  function follow(el) {
+    var r = Math.min(el.value.length / 28, 1);
+    setLook(-4 + 8 * r, 3, -4 + 8 * r);
+  }
+  function updatePw() {
+    var hidden = pw.type === 'password';
+    svg.classList.toggle('tb-cover', pwActive && hidden);
+    if (pwActive && !hidden) follow(pw);
+    else if (!pwActive && document.activeElement !== em) center();
+  }
+
+  ['focus', 'input', 'click', 'keyup'].forEach(function (ev) {
+    em.addEventListener(ev, function () { pwActive = false; updatePw(); follow(em); });
+  });
+  em.addEventListener('blur', function () { if (!pwActive) center(); });
+
+  pw.addEventListener('focus', function () { pwActive = true; updatePw(); });
+  pw.addEventListener('input', updatePw);
+  if (tg) tg.addEventListener('click', function () { setTimeout(updatePw, 0); });
+
+  document.addEventListener('pointerdown', function (e) {
+    if (row.contains(e.target)) return;
+    pwActive = false; updatePw();
+  });
+  document.addEventListener('focusin', function (e) {
+    if (row.contains(e.target)) return;
+    pwActive = false; updatePw();
+  });
+})();
+</script>
 </body>
-</html>
+  </html>
