@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CEO Viral link vedio — আবেদন</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --border:#dde3e8;
+  --fg:#17222b; --muted:#5b6b78;
+  --accent:#2c6e5e; --accent-fg:#ffffff;
+  --wait-bg:#fff4e0; --wait-fg:#8a5a00; --wait-dot:#e8a33d;
+  --ok-bg:#e3f5ea; --ok-fg:#1c6b43; --ok-dot:#2fa360;
+  --danger:#b3432b; --danger-bg:#fbe9e4;
+  --shadow: 0 1px 2px rgba(23,34,43,.06), 0 8px 24px rgba(23,34,43,.06);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11161b; --surface:#1a2129; --border:#2a333c;
+    --fg:#e9eef2; --muted:#9aa7b2;
+    --accent:#5fcbac; --accent-fg:#0c1a16;
+    --wait-bg:#3a2d10; --wait-fg:#f0c477; --wait-dot:#e8a33d;
+    --ok-bg:#143321; --ok-fg:#8fe0b5; --ok-dot:#2fa360;
+    --danger:#ff9478; --danger-bg:#3a1d16;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    color-scheme: dark;
+  }
+}
+*{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; font-size:17px; }
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  padding-top:max(28px, env(safe-area-inset-top,0px));
+  padding-bottom:max(40px, env(safe-area-inset-bottom,0px));
+}
+.wrap{ max-width:680px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }
+.top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.masthead{ display:flex; flex-direction:column; gap:5px; }
+.masthead h1{ font-size:1.7rem; font-weight:700; margin:0; letter-spacing:-0.01em; }
+.masthead p{ margin:0; color:var(--muted); font-size:.98rem; line-height:1.55; }
+.admin-pill{
+  flex:none; padding:8px 18px; border-radius:999px; border:1.5px solid var(--accent);
+  background:transparent; color:var(--accent); font:inherit; font-weight:700; font-size:.98rem;
+  cursor:pointer; line-height:1.2; text-decoration:none; display:inline-flex; align-items:center;
+}
+.admin-pill:hover{ background:var(--surface); }
+.back-pill{
+  flex:none; padding:8px 18px; border-radius:999px; border:1px solid var(--border);
+  background:var(--surface); color:var(--accent); font:inherit; font-weight:700; font-size:.92rem;
+  cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; box-shadow:var(--shadow);
+}
+.card{
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  box-shadow:var(--shadow); padding:24px; min-width:0;
+}
+.card-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.card h2{ margin:0; font-size:1.18rem; font-weight:700; }
+.card h2 small{ display:block; font-weight:400; color:var(--muted); font-size:.88rem; margin-top:3px; line-height:1.45; }
+.count{
+  flex:none; min-width:36px; height:36px; padding:0 11px; border-radius:999px;
+  background:var(--accent); color:var(--accent-fg); font-weight:700; font-size:1rem;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.count.alert{ background:var(--wait-dot); color:#1d1300; }
+.stats{ display:flex; gap:9px; margin-bottom:16px; flex-wrap:wrap; }
+.stat{ flex:1 1 100px; border:1px solid var(--border); background:var(--bg); border-radius:11px; padding:11px 13px; }
+.stat b{ display:block; font-size:1.4rem; }
+.stat span{ font-size:.82rem; color:var(--muted); }
+table{ width:100%; border-collapse:collapse; font-size:.95rem; }
+th,td{ text-align:left; padding:11px 9px; border-bottom:1px solid var(--border); vertical-align:middle; }
+th{ color:var(--muted); font-weight:600; font-size:.84rem; }
+td.email-cell{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+td.name-cell{ max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.admin-wrap{ overflow-x:auto; }
+.accept-btn{
+  padding:7px 14px; border-radius:8px; border:none; background:var(--accent); color:var(--accent-fg);
+  font:inherit; font-size:.86rem; font-weight:700; cursor:pointer; white-space:nowrap;
+}
+.accept-btn:disabled{ opacity:.5; cursor:default; }
+.reject-btn{
+  padding:7px 12px; border-radius:8px; border:1px solid var(--danger); background:transparent; color:var(--danger);
+  font:inherit; font-size:.86rem; font-weight:700; cursor:pointer; white-space:nowrap;
+}
+.reject-btn:disabled{ opacity:.5; cursor:default; }
+.row-btns{ display:flex; gap:7px; }
+.badge{
+  display:inline-flex; align-items:center; gap:7px; padding:5px 12px; border-radius:999px;
+  font-size:.84rem; font-weight:700; white-space:nowrap; flex:none;
+}
+.badge .dot{ width:7px; height:7px; border-radius:50%; }
+.badge.wait{ background:var(--wait-bg); color:var(--wait-fg); }
+.badge.wait .dot{ background:var(--wait-dot); }
+.badge.ok{ background:var(--ok-bg); color:var(--ok-fg); }
+.badge.ok .dot{ background:var(--ok-dot); }
+.badge.no{ background:var(--danger-bg); color:var(--danger); }
+.badge.no .dot{ background:var(--danger); }
+.empty{ color:var(--muted); font-size:.95rem; padding:9px 0; }
+.sub-title{ font-size:.96rem; font-weight:700; margin:20px 0 11px; }
+.sub-title:first-of-type{ margin-top:0; }
+.msg{ font-size:.9rem; margin-top:13px; padding:11px 13px; border-radius:10px; display:none; line-height:1.5; }
+.msg.error{ display:block; color:var(--danger); background:var(--danger-bg); }
+.msg.success{ display:block; color:var(--ok-fg); background:var(--ok-bg); }
+[hidden]{ display:none!important; }
+@media (max-width:480px){
+  html{ font-size:16px; }
+  .card{ padding:18px; }
+  .wrap{ gap:16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="top">
+    <div class="masthead">
+      <h1>CEO Viral link vedio</h1>
+      <p id="who"></p>
+    </div>
+    <div style="display:flex; align-items:center; gap:9px; flex:none;">
+      <a class="back-pill" href="admin.html">← এডমিন প্যানেল</a>
+      <button class="admin-pill" id="logout-btn" type="button">বের হন</button>
+    </div>
+  </div>
+
+  <div class="card" id="checking-card">
+    <p>যাচাই করা হচ্ছে…</p>
+  </div>
+
+  <!-- আবেদনের তালিকা -->
+  <div class="card" id="viral-card" hidden>
+    <div class="card-head">
+      <h2>আবেদন<small>এক্সেপ্ট করলেই ইউজার ভিডিও/ফটো দেখতে পারবে</small></h2>
+      <span class="count" id="viral-count">0</span>
+    </div>
+    <div class="msg" id="viral-err"></div>
+    <div class="stats">
+      <div class="stat"><b id="st-total">0</b><span>মোট আবেদন</span></div>
+      <div class="stat"><b id="st-wait">0</b><span>ওয়েটিং</span></div>
+      <div class="stat"><b id="st-ok">0</b><span>এক্সেপ্ট</span></div>
+    </div>
+
+    <div class="sub-title">ওয়েটিং</div>
+    <div class="admin-wrap">
+      <table>
+        <thead><tr><th>নাম</th><th>জিমেইল</th><th>অবস্থা</th><th></th></tr></thead>
+        <tbody id="rows-wait"></tbody>
+      </table>
+      <div class="empty" id="empty-wait" hidden>কোনো ওয়েটিং আবেদন নেই।</div>
+    </div>
+
+    <div class="sub-title">এক্সেপ্ট করা</div>
+    <div class="admin-wrap">
+      <table>
+        <thead><tr><th>নাম</th><th>জিমেইল</th><th>অবস্থা</th></tr></thead>
+        <tbody id="rows-ok"></tbody>
+      </table>
+      <div class="empty" id="empty-ok" hidden>এখনো কেউ এক্সেপ্ট হয়নি।</div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, doc, getDoc, updateDoc, onSnapshot, query, orderBy
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig } from "./firebase-config.js";
+import { $, bn, showMsg, clearMsg, makeBadge } from "./common.js";
+
+const checkingCard = $('checking-card');
+const viralCard = $('viral-card');
+const rowsWait = $('rows-wait'), emptyWait = $('empty-wait');
+const rowsOk = $('rows-ok'), emptyOk = $('empty-ok');
+const who = $('who');
+
+let db = null, auth = null;
+try {
+  const app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+  auth = getAuth(app);
+} catch (e) {}
+
+if (!db){
+  checkingCard.textContent = 'Firebase সংযোগ নেই — firebase-config.js ফাইল দেখুন।';
+}
+
+function renderViral(qs){
+  rowsWait.innerHTML = '';
+  rowsOk.innerHTML = '';
+  let wait = 0, ok = 0;
+  $('st-total').textContent = bn(qs.size);
+
+  qs.docs.forEach((d) => {
+    const data = d.data() || {};
+    const accepted = data.status === 'accepted';
+    if (accepted) ok++; else wait++;
+
+    const tr = document.createElement('tr');
+
+    const tdN = document.createElement('td');
+    tdN.className = 'name-cell'; tdN.textContent = data.name || '—';
+    tr.appendChild(tdN);
+
+    const tdE = document.createElement('td');
+    tdE.className = 'email-cell'; tdE.textContent = data.email || '';
+    tr.appendChild(tdE);
+
+    const tdS = document.createElement('td');
+    tdS.appendChild(makeBadge(data.status));
+    tr.appendChild(tdS);
+
+    if (accepted){
+      rowsOk.appendChild(tr);
+    } else {
+      const tdA = document.createElement('td');
+      const box = document.createElement('div');
+      box.className = 'row-btns';
+
+      const acceptBtn = document.createElement('button');
+      acceptBtn.className = 'accept-btn';
+      acceptBtn.textContent = 'এক্সেপ্ট করুন';
+      acceptBtn.addEventListener('click', async () => {
+        box.querySelectorAll('button').forEach(b => b.disabled = true);
+        try { await updateDoc(doc(db, 'signups', d.id), { status: 'accepted' }); }
+        catch (err) {
+          box.querySelectorAll('button').forEach(b => b.disabled = false);
+          showMsg($('viral-err'), 'error', 'আপডেট করা যায়নি — ইন্টারনেট ও Firestore rules দেখুন।');
+        }
+      });
+
+      const rejectBtn = document.createElement('button');
+      rejectBtn.className = 'reject-btn';
+      rejectBtn.textContent = 'বাতিল';
+      rejectBtn.addEventListener('click', async () => {
+        if (!confirm('এই আবেদন বাতিল করবেন?')) return;
+        box.querySelectorAll('button').forEach(b => b.disabled = true);
+        try { await updateDoc(doc(db, 'signups', d.id), { status: 'rejected' }); }
+        catch (err) {
+          box.querySelectorAll('button').forEach(b => b.disabled = false);
+          showMsg($('viral-err'), 'error', 'আপডেট করা যায়নি — ইন্টারনেট ও Firestore rules দেখুন।');
+        }
+      });
+
+      box.appendChild(acceptBtn);
+      box.appendChild(rejectBtn);
+      tdA.appendChild(box);
+      tr.appendChild(tdA);
+      rowsWait.appendChild(tr);
+    }
+  });
+
+  emptyWait.hidden = wait > 0;
+  emptyOk.hidden = ok > 0;
+  $('st-wait').textContent = bn(wait);
+  $('st-ok').textContent = bn(ok);
+  const cnt = $('viral-count');
+  cnt.textContent = bn(wait);
+  cnt.classList.toggle('alert', wait > 0);
+}
+
+let viralUnsub = null;
+
+$('logout-btn').addEventListener('click', async () => {
+  if (viralUnsub) viralUnsub();
+  if (auth) await signOut(auth);
+  location.href = 'index.html';
+});
+
+if (auth && db){
+  onAuthStateChanged(auth, async (user) => {
+    if (!user || user.isAnonymous){
+      location.href = 'admin-login.html';
+      return;
+    }
+    let isAdmin = false;
+    try {
+      const snap = await getDoc(doc(db, 'config', 'admin'));
+      isAdmin = snap.exists() && snap.data().uid === user.uid;
+    } catch (e) {}
+
+    if (!isAdmin){
+      await signOut(auth);
+      location.href = 'admin-login.html?err=notadmin';
+      return;
+    }
+
+    checkingCard.hidden = true;
+    viralCard.hidden = false;
+    who.textContent = user.displayName ? (user.displayName + ' হিসেবে লগইন আছেন') : '';
+
+    viralUnsub = onSnapshot(query(collection(db, 'signups'), orderBy('createdAt', 'desc')), renderViral, () => {
+      emptyWait.hidden = false;
+      emptyWait.textContent = 'তালিকা লোড করা যায়নি — Firestore rules দেখুন।';
+    });
+  });
+}
+</script>
+</body>
+</html>
