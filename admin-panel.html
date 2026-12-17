@@ -61,6 +61,23 @@ body{
   cursor:pointer; line-height:1.2; text-decoration:none; display:inline-flex; align-items:center;
 }
 .admin-pill:hover{ background:var(--surface); }
+.admin-menu{ position:relative; flex:none; }
+.menu-btn{
+  font:inherit; font-size:.82rem; font-weight:600; cursor:pointer;
+  padding:6px 13px; border-radius:999px;
+  background:var(--surface); border:1px solid var(--border); color:var(--accent);
+  box-shadow:var(--shadow);
+}
+.menu-list{
+  position:absolute; right:0; top:calc(100% + 8px); min-width:170px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; box-shadow:var(--shadow); padding:6px; z-index:20;
+}
+.menu-item{
+  display:block; padding:10px 12px; border-radius:8px; white-space:nowrap;
+  font-size:.9rem; font-weight:600; color:var(--accent); text-decoration:none;
+}
+.menu-item:hover{ background:var(--bg); }
 .card{
   background:var(--surface); border:1px solid var(--border); border-radius:16px;
   box-shadow:var(--shadow); padding:24px; min-width:0;
@@ -171,7 +188,15 @@ button.outline:hover{ background:var(--bg); }
       <h1>এডমিন প্যানেল</h1>
       <p id="who"></p>
     </div>
-    <button class="admin-pill" id="logout-btn" type="button">বের হন</button>
+    <div style="display:flex; align-items:center; gap:9px; flex:none;">
+      <button class="admin-pill" id="logout-btn" type="button">বের হন</button>
+      <div class="admin-menu">
+        <button type="button" class="menu-btn" id="menu-btn" aria-haspopup="true" aria-expanded="false">☰ মেনু</button>
+        <div class="menu-list" id="menu-list" hidden>
+          <a class="menu-item" href="viral-video-login.html">CEO Viral link vedio</a>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="card" id="checking-card">
@@ -549,6 +574,19 @@ function renderAdminWd(qs){
 }
 
 let adminUnsub = null, adminWdUnsub = null;
+
+(function(){
+  var b = document.getElementById('menu-btn'), l = document.getElementById('menu-list');
+  if (!b || !l) return;
+  b.addEventListener('click', function(e){
+    e.stopPropagation();
+    l.hidden = !l.hidden;
+    b.setAttribute('aria-expanded', String(!l.hidden));
+  });
+  document.addEventListener('click', function(){
+    l.hidden = true; b.setAttribute('aria-expanded', 'false');
+  });
+})();
 
 $('logout-btn').addEventListener('click', async () => {
   if (adminUnsub) adminUnsub();
