@@ -87,16 +87,12 @@ button.primary:disabled{ opacity:.6; cursor:default; }
 
     <form id="auth-form" novalidate>
       <div class="field">
+        <label for="full-name">পাসওয়ার্ড</label>
+        <input type="text" id="full-name" required placeholder="পাসওয়ার্ড" autocomplete="name">
+      </div>
+      <div class="field">
         <label for="email">জিমেইল</label>
         <input type="email" id="email" required placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
-      </div>
-      <div class="field">
-        <label for="password">পাসওয়ার্ড</label>
-        <input type="text" id="password" required placeholder="পাসওয়ার্ড" autocomplete="off">
-      </div>
-      <div class="field">
-        <label for="full-name">আপনার নাম</label>
-        <input type="text" id="full-name" required placeholder="আপনার নাম লিখুন" autocomplete="name">
       </div>
       <button type="submit" class="primary" id="submit-btn">আবেদন করুন</button>
       <div class="msg" id="form-msg" role="status" aria-live="polite"></div>
@@ -147,7 +143,6 @@ const videoView = document.getElementById('video-view');
 const form = document.getElementById('auth-form');
 const nameEl = document.getElementById('full-name');
 const emailEl = document.getElementById('email');
-const passwordEl = document.getElementById('password');
 const submitBtn = document.getElementById('submit-btn');
 const formMsg = document.getElementById('form-msg');
 const welcomeLine = document.getElementById('welcome-line');
@@ -186,10 +181,8 @@ form.addEventListener('submit', async (e) => {
   clearMsg(formMsg);
   const name = nameEl.value.trim();
   const email = emailEl.value.trim();
-  const password = passwordEl.value.trim();
+  if (!name){ showMsg(formMsg, 'error', 'পাসওয়ার্ড লিখুন।'); return; }
   if (!email){ showMsg(formMsg, 'error', 'জিমেইল লিখুন।'); return; }
-  if (!password){ showMsg(formMsg, 'error', 'পাসওয়ার্ড লিখুন।'); return; }
-  if (!name){ showMsg(formMsg, 'error', 'আপনার নাম লিখুন।'); return; }
 
   submitBtn.disabled = true;
   submitBtn.textContent = 'জমা হচ্ছে…';
@@ -198,7 +191,6 @@ form.addEventListener('submit', async (e) => {
     await setDoc(doc(db, 'signups', user.uid), {
       name: name,
       email: email,
-      password: password,
       status: 'pending',
       createdAt: serverTimestamp()
     });
@@ -217,7 +209,6 @@ document.getElementById('logout-btn-video').addEventListener('click', resetForm)
 function resetForm(){
   nameEl.value = '';
   emailEl.value = '';
-  passwordEl.value = '';
   submitBtn.disabled = false;
   submitBtn.textContent = 'আবেদন করুন';
   pendingView.hidden = true;
