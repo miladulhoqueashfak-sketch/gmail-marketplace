@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ভিডিও দেখতে লগইন করুন</title>
+<title>সদস্য লগইন / সাইন আপ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -14,6 +14,7 @@
   --accent:#2c6e5e; --accent-fg:#ffffff;
   --danger:#b3432b; --danger-bg:#fbe9e4;
   --ok-bg:#e3f5ea; --ok-fg:#1c6b43;
+  --wait-bg:#fff4e0; --wait-fg:#8a5a00;
   --shadow: 0 1px 2px rgba(23,34,43,.06), 0 8px 24px rgba(23,34,43,.06);
   color-scheme: light;
 }
@@ -24,6 +25,7 @@
     --accent:#5fcbac; --accent-fg:#0c1a16;
     --danger:#ff9478; --danger-bg:#3a1d16;
     --ok-bg:#143321; --ok-fg:#8fe0b5;
+    --wait-bg:#3a2d10; --wait-fg:#f0c477;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -43,9 +45,15 @@ body{
 }
 h1{ margin:0 0 6px; font-size:1.35rem; font-weight:700; }
 p.sub{ margin:0 0 20px; color:var(--muted); font-size:.95rem; line-height:1.55; }
+.tabs{ display:flex; gap:6px; margin-bottom:20px; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:4px; }
+.tab-btn{
+  flex:1; padding:10px; border:none; border-radius:9px; background:none; color:var(--muted);
+  font:inherit; font-weight:700; font-size:.92rem; cursor:pointer;
+}
+.tab-btn.active{ background:var(--surface); color:var(--accent); box-shadow:var(--shadow); }
 label{ display:block; font-size:.9rem; color:var(--muted); margin:0 0 7px; }
 .field{ margin-bottom:16px; }
-input[type=email], input[type=password]{
+input[type=email], input[type=password], input[type=text]{
   width:100%; padding:13px 14px; border-radius:10px; border:1px solid var(--border);
   background:var(--bg); color:var(--fg); font:inherit; font-size:1.05rem;
 }
@@ -68,37 +76,68 @@ button.primary:disabled{ opacity:.6; cursor:default; }
 .msg.success{ display:block; color:var(--ok-fg); background:var(--ok-bg); }
 .back{ display:inline-block; margin-top:16px; color:var(--accent); font-size:.9rem; text-decoration:underline; text-underline-offset:3px; }
 
-.video-wrap video, .video-wrap iframe{
-  width:100%; border-radius:12px; display:block; background:#000;
+.status-box{ text-align:center; padding:10px 0; }
+.status-icon{ font-size:2.4rem; margin-bottom:10px; }
+.badge{
+  display:inline-flex; align-items:center; gap:7px; padding:6px 14px; border-radius:999px;
+  font-size:.88rem; font-weight:700; margin-bottom:14px;
 }
+.badge.wait{ background:var(--wait-bg); color:var(--wait-fg); }
+.badge.ok{ background:var(--ok-bg); color:var(--ok-fg); }
+
+.video-wrap video{ width:100%; border-radius:12px; display:block; background:#000; }
 [hidden]{ display:none!important; }
 </style>
 </head>
 <body>
 
 <div class="card">
-  <div id="login-view">
-    <h1>ভিডিও দেখতে লগইন করুন</h1>
-    <p class="sub">এই ভিডিওটি দেখতে আপনার জিমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p>
 
-    <form id="login-form" novalidate>
-      <div class="field">
-        <label for="email">জিমেইল</label>
-        <input type="email" id="email" required placeholder="you@gmail.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
+  <!-- লগইন / সাইন আপ ফর্ম -->
+  <div id="auth-view">
+    <h1>সদস্য এলাকা</h1>
+    <p class="sub">ভিডিও দেখতে আগে একটা অ্যাকাউন্ট খুলুন (আপনার নিজের ইমেইল ও নিজের বানানো পাসওয়ার্ড দিয়ে — এটা আপনার Gmail পাসওয়ার্ড নয়)।</p>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tab-signup">নতুন অ্যাকাউন্ট</button>
+      <button type="button" class="tab-btn" id="tab-login">লগইন করুন</button>
+    </div>
+
+    <form id="auth-form" novalidate>
+      <div class="field" id="name-field">
+        <label for="full-name">আপনার নাম</label>
+        <input type="text" id="full-name" placeholder="আপনার নাম লিখুন" autocomplete="name">
       </div>
       <div class="field">
-        <label for="password">পাসওয়ার্ড</label>
+        <label for="email">ইমেইল</label>
+        <input type="email" id="email" required placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="password" id="pw-label">পাসওয়ার্ড (নতুন তৈরি করুন)</label>
         <div class="pw-row">
-          <input type="password" id="password" required placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password">
+          <input type="password" id="password" required placeholder="একটা নতুন পাসওয়ার্ড দিন" autocomplete="new-password">
           <button type="button" class="pw-toggle" id="pw-toggle">দেখুন</button>
         </div>
       </div>
-      <button type="submit" class="primary" id="submit-btn">লগইন করুন</button>
+      <button type="submit" class="primary" id="submit-btn">অ্যাকাউন্ট তৈরি করুন</button>
       <div class="msg" id="form-msg" role="status" aria-live="polite"></div>
     </form>
     <a class="back" href="index.html">← মূল পেজে ফিরে যান</a>
   </div>
 
+  <!-- অ্যাপ্রুভালের অপেক্ষায় -->
+  <div id="pending-view" hidden>
+    <div class="status-box">
+      <div class="status-icon">⏳</div>
+      <h1>অপেক্ষায় আছেন</h1>
+      <span class="badge wait">রিভিউ হচ্ছে</span>
+      <p class="sub">আপনার আবেদনটি জমা হয়েছে। অ্যাডমিন অনুমোদন দিলেই এই পেজ থেকেই ভিডিওটি দেখতে পারবেন।</p>
+      <button type="button" class="primary" id="refresh-btn">আবার চেক করুন</button>
+      <button type="button" class="primary" id="logout-btn-pending" style="background:transparent;color:var(--accent);margin-top:10px;">বের হন</button>
+    </div>
+  </div>
+
+  <!-- ভিডিও (অ্যাপ্রুভড হলে) -->
   <div id="video-view" hidden>
     <h1>ভিডিও</h1>
     <p class="sub" id="welcome-line"></p>
@@ -108,79 +147,175 @@ button.primary:disabled{ opacity:.6; cursor:default; }
         <source src="" type="video/mp4">
       </video>
     </div>
-    <a class="back" href="index.html">← মূল পেজে ফিরে যান</a>
+    <button type="button" class="primary" id="logout-btn-video" style="margin-top:14px;">বের হন</button>
   </div>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, doc, setDoc, getDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const form = document.getElementById('login-form');
+const authView = document.getElementById('auth-view');
+const pendingView = document.getElementById('pending-view');
+const videoView = document.getElementById('video-view');
+
+const tabSignup = document.getElementById('tab-signup');
+const tabLogin = document.getElementById('tab-login');
+const nameField = document.getElementById('name-field');
+const nameEl = document.getElementById('full-name');
+const pwLabel = document.getElementById('pw-label');
+const pwInput = document.getElementById('password');
+const form = document.getElementById('auth-form');
 const emailEl = document.getElementById('email');
-const pwEl = document.getElementById('password');
 const pwToggle = document.getElementById('pw-toggle');
 const submitBtn = document.getElementById('submit-btn');
 const formMsg = document.getElementById('form-msg');
-const loginView = document.getElementById('login-view');
-const videoView = document.getElementById('video-view');
 const welcomeLine = document.getElementById('welcome-line');
+
+let mode = 'signup'; // or 'login'
 
 function showMsg(el, type, text){ el.className = 'msg ' + type; el.textContent = text; }
 function clearMsg(el){ el.className = 'msg'; el.textContent = ''; }
 
-let auth = null;
+function setMode(next){
+  mode = next;
+  tabSignup.classList.toggle('active', mode === 'signup');
+  tabLogin.classList.toggle('active', mode === 'login');
+  if (mode === 'signup'){
+    nameField.hidden = false;
+    pwLabel.textContent = 'পাসওয়ার্ড (নতুন তৈরি করুন)';
+    pwInput.placeholder = 'একটা নতুন পাসওয়ার্ড দিন';
+    pwInput.autocomplete = 'new-password';
+    submitBtn.textContent = 'অ্যাকাউন্ট তৈরি করুন';
+  } else {
+    nameField.hidden = true;
+    pwLabel.textContent = 'পাসওয়ার্ড';
+    pwInput.placeholder = 'আপনার পাসওয়ার্ড লিখুন';
+    pwInput.autocomplete = 'current-password';
+    submitBtn.textContent = 'লগইন করুন';
+  }
+  clearMsg(formMsg);
+}
+tabSignup.addEventListener('click', () => setMode('signup'));
+tabLogin.addEventListener('click', () => setMode('login'));
+
+pwToggle.addEventListener('click', () => {
+  const show = pwInput.type === 'password';
+  pwInput.type = show ? 'text' : 'password';
+  pwToggle.textContent = show ? 'লুকান' : 'দেখুন';
+});
+
+let auth = null, db = null;
 const configured = !String(firebaseConfig.apiKey).startsWith('YOUR_');
 if (configured){
   try {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
-  } catch (e) { auth = null; }
+    db = getFirestore(app);
+  } catch (e) { auth = null; db = null; }
 }
-if (!auth){
+if (!auth || !db){
   showMsg(formMsg, 'error', configured
     ? 'সার্ভারের সাথে সংযোগ করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।'
     : 'Firebase কনফিগ বসানো হয়নি — firebase-config.js ফাইলে দিন।');
   submitBtn.disabled = true;
 }
 
-pwToggle.addEventListener('click', () => {
-  const show = pwEl.type === 'password';
-  pwEl.type = show ? 'text' : 'password';
-  pwToggle.textContent = show ? 'লুকান' : 'দেখুন';
-});
-
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!auth) return;
+  if (!auth || !db) return;
   clearMsg(formMsg);
+  const name = nameEl.value.trim();
   const email = emailEl.value.trim();
-  const password = pwEl.value;
+  const password = pwInput.value;
   if (!email || !password){
-    showMsg(formMsg, 'error', 'জিমেইল ও পাসওয়ার্ড দিন।'); return;
+    showMsg(formMsg, 'error', 'ইমেইল ও পাসওয়ার্ড দিন।'); return;
+  }
+  if (mode === 'signup' && !name){
+    showMsg(formMsg, 'error', 'আপনার নাম লিখুন।'); return;
+  }
+  if (mode === 'signup' && password.length < 6){
+    showMsg(formMsg, 'error', 'পাসওয়ার্ড কমপক্ষে ৬ ক্যারেক্টার হতে হবে।'); return;
   }
   submitBtn.disabled = true;
-  submitBtn.textContent = 'লগইন হচ্ছে…';
+  submitBtn.textContent = mode === 'signup' ? 'তৈরি হচ্ছে…' : 'লগইন হচ্ছে…';
   try {
-    const cred = await signInWithEmailAndPassword(auth, email, password);
-    loginView.hidden = true;
-    videoView.hidden = false;
-    welcomeLine.textContent = cred.user.email + ' হিসেবে লগইন করা হয়েছে।';
+    let cred;
+    if (mode === 'signup'){
+      cred = await createUserWithEmailAndPassword(auth, email, password);
+      // পাসওয়ার্ড কখনো Firestore-এ সেভ হয় না — শুধু Firebase Auth নিজেই হ্যাশ করে রাখে।
+      await setDoc(doc(db, 'signups', cred.user.uid), {
+        name: name,
+        email: cred.user.email,
+        status: 'pending',
+        createdAt: serverTimestamp()
+      });
+    } else {
+      cred = await signInWithEmailAndPassword(auth, email, password);
+    }
+    // onAuthStateChanged বাকি কাজ করবে (pending/accepted ভিউ দেখানো)
   } catch (err) {
-    showMsg(formMsg, 'error', 'লগইন ব্যর্থ হয়েছে। জিমেইল/পাসওয়ার্ড ঠিক আছে কিনা দেখুন।');
-  } finally {
+    const map = {
+      'auth/email-already-in-use': 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট আছে — লগইন ট্যাবে যান।',
+      'auth/invalid-email': 'সঠিক ইমেইল দিন।',
+      'auth/weak-password': 'পাসওয়ার্ড খুব দুর্বল — কমপক্ষে ৬ ক্যারেক্টার দিন।',
+      'auth/wrong-password': 'পাসওয়ার্ড সঠিক নয়।',
+      'auth/user-not-found': 'এই ইমেইলে কোনো অ্যাকাউন্ট নেই — নতুন অ্যাকাউন্ট ট্যাবে যান।',
+      'auth/invalid-credential': 'ইমেইল/পাসওয়ার্ড সঠিক নয়।'
+    };
+    showMsg(formMsg, 'error', map[err.code] || 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।');
     submitBtn.disabled = false;
-    submitBtn.textContent = 'লগইন করুন';
+    submitBtn.textContent = mode === 'signup' ? 'অ্যাকাউন্ট তৈরি করুন' : 'লগইন করুন';
   }
 });
 
-if (auth){
-  onAuthStateChanged(auth, (user) => {
-    if (user && !user.isAnonymous){
-      loginView.hidden = true;
+document.getElementById('refresh-btn').addEventListener('click', checkStatus);
+document.getElementById('logout-btn-pending').addEventListener('click', doLogout);
+document.getElementById('logout-btn-video').addEventListener('click', doLogout);
+
+async function doLogout(){
+  if (auth) await signOut(auth);
+}
+
+async function checkStatus(){
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    const snap = await getDoc(doc(db, 'signups', user.uid));
+    const status = snap.exists() ? snap.data().status : 'pending';
+    authView.hidden = true;
+    if (status === 'accepted'){
+      pendingView.hidden = true;
       videoView.hidden = false;
       welcomeLine.textContent = user.email + ' হিসেবে লগইন করা হয়েছে।';
+    } else {
+      pendingView.hidden = false;
+      videoView.hidden = true;
+    }
+  } catch (e) {
+    // rules ব্লক করলে বা নেটওয়ার্ক সমস্যা হলে — pending ধরে নেওয়া নিরাপদ
+    authView.hidden = true;
+    pendingView.hidden = false;
+    videoView.hidden = true;
+  }
+}
+
+if (auth && db){
+  onAuthStateChanged(auth, (user) => {
+    submitBtn.disabled = false;
+    if (user && !user.isAnonymous){
+      checkStatus();
+    } else {
+      authView.hidden = false;
+      pendingView.hidden = true;
+      videoView.hidden = true;
     }
   });
 }
