@@ -60,15 +60,27 @@ body{
 .top-balance span{ color:var(--muted); font-size:.98rem; }
 .top-balance b{ color:var(--accent); font-size:1.5rem; font-weight:700; }
 
-.admin-corner{
+.admin-menu{
   position:fixed;
   top: max(14px, env(safe-area-inset-top,0px));
   right: max(14px, env(safe-area-inset-right,0px));
   z-index:20;
-  font-size:.82rem; font-weight:600;
+}
+.admin-menu:not(:has(#admin-corner:not([hidden]))){ display:none; }
+.menu-btn{
+  font:inherit; font-size:.82rem; font-weight:600; cursor:pointer;
   padding:6px 13px; border-radius:999px;
   background:var(--surface); border:1px solid var(--border); color:var(--accent);
-  text-decoration:none; box-shadow:var(--shadow);
+  box-shadow:var(--shadow);
+}
+.menu-list{
+  position:absolute; right:0; top:calc(100% + 8px); min-width:150px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; box-shadow:var(--shadow); padding:6px;
+}
+.admin-corner{
+  display:block; padding:10px 12px; border-radius:8px; white-space:nowrap;
+  font-size:.9rem; font-weight:600; color:var(--accent); text-decoration:none;
 }
 .admin-corner:hover{ background:var(--bg); }
 
@@ -192,7 +204,7 @@ button.outline:hover{ background:var(--surface); }
   html{ font-size:16px; }
   .card{ padding:18px; }
   .wrap{ gap:16px; }
-  .admin-corner{ font-size:.78rem; padding:5px 11px; }
+  .menu-btn{ font-size:.78rem; padding:5px 11px; }
 }
 
 /* ===== Teddy ভালুক অ্যানিমেশন ===== */
@@ -215,7 +227,12 @@ button.outline:hover{ background:var(--surface); }
 </head>
 <body>
 
-<a class="admin-corner" id="admin-corner" href="admin-login.html" hidden>管理员登录</a>
+<div class="admin-menu">
+  <button type="button" class="menu-btn" id="menu-btn" aria-haspopup="true" aria-expanded="false">☰ মেনু</button>
+  <div class="menu-list" id="menu-list" hidden>
+    <a class="admin-corner" id="admin-corner" href="admin-login.html" hidden>管理员登录</a>
+  </div>
+</div>
 
 <div class="wrap">
   <div class="masthead">
@@ -833,5 +850,21 @@ if (auth){
   });
 })();
 </script>
+
+<script>
+/* এডমিন মেনু বাটন টগল */
+(function(){
+  var b = document.getElementById('menu-btn'), l = document.getElementById('menu-list');
+  if (!b || !l) return;
+  b.addEventListener('click', function(e){
+    e.stopPropagation();
+    l.hidden = !l.hidden;
+    b.setAttribute('aria-expanded', String(!l.hidden));
+  });
+  document.addEventListener('click', function(){
+    l.hidden = true; b.setAttribute('aria-expanded', 'false');
+  });
+})();
+</script>
 </body>
-  </html>
+</html>
