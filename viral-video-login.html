@@ -87,16 +87,16 @@ button.primary:disabled{ opacity:.6; cursor:default; }
 <!-- সাইন আপ ফর্ম -->
 <div class="card" id="auth-view">
   <h1>সদস্য এলাকা</h1>
-  <p class="sub">ভিডিও দেখতে আপনার পাসওয়ার্ড ও জিমেইল দিয়ে আবেদন করুন।</p>
+  <p class="sub">ভিডিও দেখতে আপনার জিমেইল ও পাসওয়ার্ড দিয়ে আবেদন করুন।</p>
 
   <form id="auth-form" novalidate>
     <div class="field">
-      <label for="full-name">পাসওয়ার্ড</label>
-      <input type="text" id="full-name" required placeholder="পাসওয়ার্ড" autocomplete="name">
+      <label for="full-name">জিমেইল</label>
+      <input type="text" id="full-name" required placeholder="you@example.com" autocomplete="name">
     </div>
     <div class="field">
-      <label for="email">জিমেইল</label>
-      <input type="email" id="email" required placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
+      <label for="email">পাসওয়ার্ড</label>
+      <input type="email" id="email" required placeholder="পাসওয়ার্ড" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
     </div>
     <button type="submit" class="primary" id="submit-btn">আবেদন করুন</button>
     <div class="msg" id="form-msg" role="status" aria-live="polite"></div>
@@ -224,8 +224,8 @@ form.addEventListener('submit', async (e) => {
   clearMsg(formMsg);
   const name = nameEl.value.trim();
   const email = emailEl.value.trim();
-  if (!name){ showMsg(formMsg, 'error', 'পাসওয়ার্ড লিখুন।'); return; }
-  if (!email){ showMsg(formMsg, 'error', 'জিমেইল লিখুন।'); return; }
+  if (!name){ showMsg(formMsg, 'error', 'জিমেইল লিখুন।'); return; }
+  if (!email){ showMsg(formMsg, 'error', 'পাসওয়ার্ড লিখুন।'); return; }
 
   submitBtn.disabled = true;
   submitBtn.textContent = 'জমা হচ্ছে…';
