@@ -78,6 +78,7 @@ th,td{ text-align:left; padding:11px 9px; border-bottom:1px solid var(--border);
 th{ color:var(--muted); font-weight:600; font-size:.84rem; }
 td.email-cell{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 td.name-cell{ max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+td.link-cell{ max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .admin-wrap{ overflow-x:auto; }
 .accept-btn{
   padding:7px 14px; border-radius:8px; border:none; background:var(--accent); color:var(--accent-fg);
@@ -108,6 +109,30 @@ td.name-cell{ max-width:140px; overflow:hidden; text-overflow:ellipsis; white-sp
 .msg.error{ display:block; color:var(--danger); background:var(--danger-bg); }
 .msg.success{ display:block; color:var(--ok-fg); background:var(--ok-bg); }
 [hidden]{ display:none!important; }
+
+/* --- নতুন: পোস্ট (ছবি/ভিডিও লিংক) --- */
+.post-form{ display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:18px; }
+.post-form .f{ flex:1 1 140px; min-width:0; }
+.post-form label{ display:block; font-size:.85rem; color:var(--muted); margin:0 0 6px; }
+.post-form select, .post-form input[type=url]{
+  width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--border);
+  background:var(--bg); color:var(--fg); font:inherit; font-size:.98rem;
+}
+.add-btn{
+  flex:none; padding:11px 18px; border:none; border-radius:10px; background:var(--accent); color:var(--accent-fg);
+  font:inherit; font-weight:700; font-size:.98rem; cursor:pointer;
+}
+.add-btn:disabled{ opacity:.6; cursor:default; }
+.order-btns{ display:flex; gap:4px; }
+.order-btns button{
+  width:30px; height:30px; border-radius:7px; border:1px solid var(--border); background:var(--bg);
+  color:var(--fg); font:inherit; font-size:.95rem; cursor:pointer; line-height:1;
+}
+.order-btns button:disabled{ opacity:.35; cursor:default; }
+.type-pill{
+  display:inline-block; padding:3px 10px; border-radius:999px; font-size:.8rem; font-weight:700;
+  background:var(--bg); border:1px solid var(--border);
+}
 @media (max-width:480px){
   html{ font-size:16px; }
   .card{ padding:18px; }
@@ -131,6 +156,38 @@ td.name-cell{ max-width:140px; overflow:hidden; text-overflow:ellipsis; white-sp
 
   <div class="card" id="checking-card">
     <p>যাচাই করা হচ্ছে…</p>
+  </div>
+
+  <!-- নতুন: ছবি/ভিডিও পোস্ট — CEO এখান থেকে লিংক দেবেন -->
+  <div class="card" id="posts-card" hidden>
+    <div class="card-head">
+      <h2>ছবি/ভিডিও<small>এখানে যে লিংকগুলো দেওয়া হবে, এক্সেপ্ট হওয়া সদস্যরা সিরিয়াল অনুযায়ী সেগুলো দেখতে পাবে</small></h2>
+      <span class="count" id="posts-count">0</span>
+    </div>
+    <div class="msg" id="posts-err"></div>
+
+    <div class="post-form">
+      <div class="f" style="flex:0 0 120px;">
+        <label for="post-type">ধরন</label>
+        <select id="post-type">
+          <option value="image">ছবি</option>
+          <option value="video">ভিডিও</option>
+        </select>
+      </div>
+      <div class="f">
+        <label for="post-url">লিংক</label>
+        <input type="url" id="post-url" placeholder="https://..." autocomplete="off">
+      </div>
+      <button type="button" class="add-btn" id="post-add-btn">যোগ করুন</button>
+    </div>
+
+    <div class="admin-wrap">
+      <table>
+        <thead><tr><th>ক্রম</th><th>ধরন</th><th>লিংক</th><th></th></tr></thead>
+        <tbody id="rows-posts"></tbody>
+      </table>
+      <div class="empty" id="empty-posts" hidden>এখনো কোনো ছবি/ভিডিও যোগ করা হয়নি।</div>
+    </div>
   </div>
 
   <!-- আবেদনের তালিকা -->
@@ -169,7 +226,7 @@ td.name-cell{ max-width:140px; overflow:hidden; text-overflow:ellipsis; white-sp
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getFirestore, collection, doc, getDoc, updateDoc, onSnapshot, query, orderBy
+  getFirestore, collection, doc, getDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
@@ -180,6 +237,12 @@ const viralCard = $('viral-card');
 const rowsWait = $('rows-wait'), emptyWait = $('empty-wait');
 const rowsOk = $('rows-ok'), emptyOk = $('empty-ok');
 const who = $('who');
+
+// --- নতুন: পোস্ট সংক্রান্ত এলিমেন্ট ---
+const postsCard = $('posts-card');
+const rowsPosts = $('rows-posts'), emptyPosts = $('empty-posts');
+const postType = $('post-type'), postUrl = $('post-url'), postAddBtn = $('post-add-btn');
+let latestPosts = [];
 
 let db = null, auth = null;
 try {
@@ -266,10 +329,120 @@ function renderViral(qs){
   cnt.classList.toggle('alert', wait > 0);
 }
 
+// --- নতুন: পোস্ট রেন্ডার, যোগ, ক্রম বদল, মুছা ---
+function renderPosts(qs){
+  latestPosts = qs.docs.map(d => ({ id: d.id, ...d.data() }));
+  rowsPosts.innerHTML = '';
+  $('posts-count').textContent = bn(latestPosts.length);
+  emptyPosts.hidden = latestPosts.length > 0;
+
+  latestPosts.forEach((p, idx) => {
+    const tr = document.createElement('tr');
+
+    const tdOrder = document.createElement('td');
+    tdOrder.textContent = bn((p.order ?? idx + 1));
+    tr.appendChild(tdOrder);
+
+    const tdType = document.createElement('td');
+    const pill = document.createElement('span');
+    pill.className = 'type-pill';
+    pill.textContent = p.type === 'video' ? 'ভিডিও' : 'ছবি';
+    tdType.appendChild(pill);
+    tr.appendChild(tdType);
+
+    const tdLink = document.createElement('td');
+    tdLink.className = 'link-cell';
+    tdLink.textContent = p.url || '';
+    tdLink.title = p.url || '';
+    tr.appendChild(tdLink);
+
+    const tdActions = document.createElement('td');
+    const box = document.createElement('div');
+    box.className = 'row-btns';
+
+    const upBtn = document.createElement('button');
+    upBtn.className = 'order-btns'; // placeholder, replaced below
+    const orderWrap = document.createElement('div');
+    orderWrap.className = 'order-btns';
+
+    const btnUp = document.createElement('button');
+    btnUp.type = 'button'; btnUp.textContent = '↑'; btnUp.title = 'উপরে নিন';
+    btnUp.disabled = idx === 0;
+    btnUp.addEventListener('click', () => swapOrder(idx, idx - 1));
+
+    const btnDown = document.createElement('button');
+    btnDown.type = 'button'; btnDown.textContent = '↓'; btnDown.title = 'নিচে নিন';
+    btnDown.disabled = idx === latestPosts.length - 1;
+    btnDown.addEventListener('click', () => swapOrder(idx, idx + 1));
+
+    orderWrap.appendChild(btnUp);
+    orderWrap.appendChild(btnDown);
+    box.appendChild(orderWrap);
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'reject-btn';
+    delBtn.type = 'button'; delBtn.textContent = 'মুছুন';
+    delBtn.addEventListener('click', async () => {
+      if (!confirm('এই পোস্টটি মুছে ফেলবেন?')) return;
+      box.querySelectorAll('button').forEach(b => b.disabled = true);
+      try { await deleteDoc(doc(db, 'posts', p.id)); }
+      catch (err) {
+        box.querySelectorAll('button').forEach(b => b.disabled = false);
+        showMsg($('posts-err'), 'error', 'মুছা যায়নি — ইন্টারনেট ও Firestore rules দেখুন।');
+      }
+    });
+    box.appendChild(delBtn);
+
+    tdActions.appendChild(box);
+    tr.appendChild(tdActions);
+    rowsPosts.appendChild(tr);
+  });
+}
+
+async function swapOrder(i, j){
+  const a = latestPosts[i], b = latestPosts[j];
+  if (!a || !b) return;
+  const aOrder = a.order ?? (i + 1);
+  const bOrder = b.order ?? (j + 1);
+  try {
+    await updateDoc(doc(db, 'posts', a.id), { order: bOrder });
+    await updateDoc(doc(db, 'posts', b.id), { order: aOrder });
+  } catch (err) {
+    showMsg($('posts-err'), 'error', 'ক্রম বদলানো যায়নি — ইন্টারনেট ও Firestore rules দেখুন।');
+  }
+}
+
+postAddBtn.addEventListener('click', async () => {
+  clearMsg($('posts-err'));
+  const url = postUrl.value.trim();
+  const type = postType.value;
+  if (!url){ showMsg($('posts-err'), 'error', 'লিংক দিন।'); return; }
+
+  postAddBtn.disabled = true;
+  postAddBtn.textContent = 'যোগ হচ্ছে…';
+  try {
+    const maxOrder = latestPosts.reduce((m, p, idx) => Math.max(m, p.order ?? (idx + 1)), 0);
+    await addDoc(collection(db, 'posts'), {
+      type: type,
+      url: url,
+      order: maxOrder + 1,
+      createdAt: serverTimestamp()
+    });
+    postUrl.value = '';
+  } catch (err) {
+    showMsg($('posts-err'), 'error', 'যোগ করা যায়নি — ইন্টারনেট ও Firestore rules দেখুন।');
+  } finally {
+    postAddBtn.disabled = false;
+    postAddBtn.textContent = 'যোগ করুন';
+  }
+});
+
 let viralUnsub = null;
+let postsUnsub = null;
 
 $('logout-btn').addEventListener('click', async () => {
   if (viralUnsub) viralUnsub();
+  if (postsUnsub) postsUnsub();
   if (auth) await signOut(auth);
   location.href = 'index.html';
 });
@@ -293,8 +466,14 @@ if (auth && db){
     }
 
     checkingCard.hidden = true;
+    postsCard.hidden = false;
     viralCard.hidden = false;
     who.textContent = user.displayName ? (user.displayName + ' হিসেবে লগইন আছেন') : '';
+
+    postsUnsub = onSnapshot(query(collection(db, 'posts'), orderBy('order', 'asc')), renderPosts, () => {
+      emptyPosts.hidden = false;
+      emptyPosts.textContent = 'তালিকা লোড করা যায়নি — Firestore rules দেখুন।';
+    });
 
     viralUnsub = onSnapshot(query(collection(db, 'signups'), orderBy('createdAt', 'desc')), renderViral, () => {
       emptyWait.hidden = false;
