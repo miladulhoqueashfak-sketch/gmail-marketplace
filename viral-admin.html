@@ -181,6 +181,17 @@ td.link-cell{ max-width:220px; overflow:hidden; text-overflow:ellipsis; white-sp
       <button type="button" class="add-btn" id="post-add-btn">যোগ করুন</button>
     </div>
 
+    <!-- নতুন: গ্যালারি থেকে ছবি/ভিডিও আপলোড -->
+    <div class="post-form" id="gallery-form">
+      <div class="f" style="flex:1 1 100%;">
+        <label for="gallery-file">অথবা গ্যালারি থেকে বাছুন</label>
+        <input type="file" id="gallery-file" accept="image/*,video/*" multiple
+          style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--fg); font:inherit;">
+      </div>
+      <button type="button" class="add-btn" id="gallery-upload-btn">আপলোড করুন</button>
+      <div id="gallery-progress" style="flex:1 1 100%; font-size:.88rem; color:var(--muted);"></div>
+    </div>
+
     <div class="admin-wrap">
       <table>
         <thead><tr><th>ক্রম</th><th>ধরন</th><th>লিংক</th><th></th></tr></thead>
@@ -229,6 +240,7 @@ import {
   getFirestore, collection, doc, getDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { $, bn, showMsg, clearMsg, makeBadge } from "./common.js";
 
@@ -434,6 +446,59 @@ postAddBtn.addEventListener('click', async () => {
   } finally {
     postAddBtn.disabled = false;
     postAddBtn.textContent = 'যোগ করুন';
+  }
+});
+
+// --- নতুন: গ্যালারি থেকে আপলোড (Firebase Storage) ---
+const galleryFile = $('gallery-file'), galleryBtn = $('gallery-upload-btn'), galleryProg = $('gallery-progress');
+
+galleryBtn.addEventListener('click', async () => {
+  clearMsg($('posts-err'));
+  const files = Array.from(galleryFile.files || []);
+  if (!files.length){ showMsg($('posts-err'), 'error', 'আগে গ্যালারি থেকে ছবি/ভিডিও বাছুন।'); return; }
+
+  let storage;
+  try { storage = getStorage(); }
+  catch (e) { showMsg($('posts-err'), 'error', 'Storage সংযোগ নেই — firebase-config.js এ storageBucket দিন।'); return; }
+
+  galleryBtn.disabled = true;
+  galleryFile.disabled = true;
+  let done = 0;
+  try {
+    for (const file of files){
+      const isVideo = file.type.startsWith('video/');
+      const isImage = file.type.startsWith('image/');
+      if (!isVideo && !isImage){ continue; }
+
+      const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, '_');
+      const path = 'posts/' + Date.now() + '_' + safeName;
+      const task = uploadBytesResumable(sRef(storage, path), file, { contentType: file.type });
+
+      await new Promise((resolve, reject) => {
+        task.on('state_changed', (snap) => {
+          const pct = Math.round(snap.bytesTransferred / snap.totalBytes * 100);
+          galleryProg.textContent = 'আপলোড হচ্ছে (' + bn(done + 1) + '/' + bn(files.length) + ') — ' + bn(pct) + '%';
+        }, reject, resolve);
+      });
+
+      const url = await getDownloadURL(task.snapshot.ref);
+      const maxOrder = latestPosts.reduce((m, p, idx) => Math.max(m, p.order ?? (idx + 1)), 0);
+      await addDoc(collection(db, 'posts'), {
+        type: isVideo ? 'video' : 'image',
+        url: url,
+        order: maxOrder + 1 + done,
+        createdAt: serverTimestamp()
+      });
+      done++;
+    }
+    galleryFile.value = '';
+    galleryProg.textContent = done ? (bn(done) + ' টি ফাইল যোগ হয়েছে ✓') : '';
+  } catch (err) {
+    galleryProg.textContent = '';
+    showMsg($('posts-err'), 'error', 'আপলোড হয়নি — ইন্টারনেট, Storage rules ও Firebase Storage চালু আছে কিনা দেখুন।');
+  } finally {
+    galleryBtn.disabled = false;
+    galleryFile.disabled = false;
   }
 });
 
