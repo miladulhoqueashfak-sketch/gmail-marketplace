@@ -35,7 +35,7 @@ html{ -webkit-text-size-adjust:100%; font-size:17px; }
 body{
   margin:0; background:var(--bg); color:var(--fg); min-height:100vh;
   font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;
-  display:flex; align-items:center; justify-content:center;
+  display:flex; align-items:flex-start; justify-content:center;
   padding:28px max(16px, env(safe-area-inset-right,0px)) 40px max(16px, env(safe-area-inset-left,0px));
 }
 .card{
@@ -63,66 +63,55 @@ button.primary:disabled{ opacity:.6; cursor:default; }
 .msg.success{ display:block; color:var(--ok-fg); background:var(--ok-bg); }
 .back{ display:inline-block; margin-top:16px; color:var(--accent); font-size:.9rem; text-decoration:underline; text-underline-offset:3px; }
 
-.status-box{ text-align:center; padding:10px 0; }
-.status-icon{ font-size:2.4rem; margin-bottom:10px; }
-.badge{
-  display:inline-flex; align-items:center; gap:7px; padding:6px 14px; border-radius:999px;
-  font-size:.88rem; font-weight:700; margin-bottom:14px;
-}
-.badge.wait{ background:var(--wait-bg); color:var(--wait-fg); }
-.badge.ok{ background:var(--ok-bg); color:var(--ok-fg); }
-
-.video-wrap video{ width:100%; border-radius:12px; display:block; background:#000; }
 [hidden]{ display:none!important; }
+
+/* ফিড (সিরিয়াল পোস্ট) */
+.feed-wrap{ width:100%; max-width:560px; }
+.feed-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.feed-head h1{ margin:0; }
+.feed-list{ display:flex; flex-direction:column; gap:18px; }
+.post-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  box-shadow:var(--shadow); overflow:hidden;
+}
+.post-media{ width:100%; display:block; background:#000; max-height:70vh; object-fit:contain; }
+.post-empty{
+  background:var(--surface); border:1px dashed var(--border); border-radius:16px;
+  padding:34px 20px; text-align:center; color:var(--muted);
+}
+.feed-loading{ text-align:center; color:var(--muted); padding:20px 0; }
 </style>
 </head>
 <body>
 
-<div class="card">
+<!-- সাইন আপ ফর্ম -->
+<div class="card" id="auth-view">
+  <h1>সদস্য এলাকা</h1>
+  <p class="sub">ভিডিও দেখতে আপনার পাসওয়ার্ড ও জিমেইল দিয়ে আবেদন করুন।</p>
 
-  <!-- সাইন আপ ফর্ম -->
-  <div id="auth-view">
-    <h1>সদস্য এলাকা</h1>
-    <p class="sub">ভিডিও দেখতে আপনার পাসওয়ার্ড ও জিমেইল দিয়ে আবেদন করুন। অ্যাডমিন অনুমোদন দিলেই ভিডিও দেখতে পারবেন।</p>
-
-    <form id="auth-form" novalidate>
-      <div class="field">
-        <label for="full-name">পাসওয়ার্ড</label>
-        <input type="text" id="full-name" required placeholder="পাসওয়ার্ড" autocomplete="name">
-      </div>
-      <div class="field">
-        <label for="email">জিমেইল</label>
-        <input type="email" id="email" required placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
-      </div>
-      <button type="submit" class="primary" id="submit-btn">আবেদন করুন</button>
-      <div class="msg" id="form-msg" role="status" aria-live="polite"></div>
-    </form>
-    <a class="back" href="index.html">← মূল পেজে ফিরে যান</a>
-  </div>
-
-  <!-- অ্যাপ্রুভালের অপেক্ষায় -->
-  <div id="pending-view" hidden>
-    <div class="status-box">
-      <div class="status-icon">⏳</div>
-      <h1>অপেক্ষায় আছেন</h1>
-      <span class="badge wait">রিভিউ হচ্ছে</span>
-      <p class="sub">আপনার আবেদনটি জমা হয়েছে। অ্যাডমিন অনুমোদন দিলেই এই পেজ থেকেই ভিডিওটি দেখতে পারবেন।</p>
-      <button type="button" class="primary" id="refresh-btn">আবার চেক করুন</button>
-      <button type="button" class="primary" id="logout-btn-pending" style="background:transparent;color:var(--accent);margin-top:10px;">নতুন আবেদন করুন</button>
+  <form id="auth-form" novalidate>
+    <div class="field">
+      <label for="full-name">পাসওয়ার্ড</label>
+      <input type="text" id="full-name" required placeholder="পাসওয়ার্ড" autocomplete="name">
     </div>
-  </div>
-
-  <!-- ভিডিও (অ্যাপ্রুভড হলে) -->
-  <div id="video-view" hidden>
-    <h1>ভিডিও</h1>
-    <p class="sub" id="welcome-line"></p>
-    <div class="video-wrap">
-      <!-- এখানে আপনার ভিডিও লিঙ্ক/এমবেড কোড বসান -->
-      <video controls>
-        <source src="" type="video/mp4">
-      </video>
+    <div class="field">
+      <label for="email">জিমেইল</label>
+      <input type="email" id="email" required placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
     </div>
-    <button type="button" class="primary" id="logout-btn-video" style="margin-top:14px;">নতুন আবেদন করুন</button>
+    <button type="submit" class="primary" id="submit-btn">আবেদন করুন</button>
+    <div class="msg" id="form-msg" role="status" aria-live="polite"></div>
+  </form>
+  <a class="back" href="index.html">← মূল পেজে ফিরে যান</a>
+</div>
+
+<!-- ফিড (লগইনের পরেই সরাসরি এটা দেখাবে) -->
+<div class="feed-wrap" id="feed-view" hidden>
+  <div class="feed-head">
+    <h1>ভিডিও / ছবি</h1>
+    <button type="button" class="primary" id="logout-btn-feed" style="width:auto;background:transparent;color:var(--accent);padding:8px 12px;">নতুন আবেদন করুন</button>
+  </div>
+  <div class="feed-list" id="feed-list">
+    <div class="feed-loading" id="feed-loading">লোড হচ্ছে…</div>
   </div>
 </div>
 
@@ -132,20 +121,21 @@ import {
   getAuth, signInAnonymously, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, doc, setDoc, getDoc, serverTimestamp
+  getFirestore, doc, setDoc, getDoc, serverTimestamp,
+  collection, query, orderBy, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const authView = document.getElementById('auth-view');
-const pendingView = document.getElementById('pending-view');
-const videoView = document.getElementById('video-view');
+const feedView = document.getElementById('feed-view');
+const feedList = document.getElementById('feed-list');
+const feedLoading = document.getElementById('feed-loading');
 
 const form = document.getElementById('auth-form');
 const nameEl = document.getElementById('full-name');
 const emailEl = document.getElementById('email');
 const submitBtn = document.getElementById('submit-btn');
 const formMsg = document.getElementById('form-msg');
-const welcomeLine = document.getElementById('welcome-line');
 
 function showMsg(el, type, text){ el.className = 'msg ' + type; el.textContent = text; }
 function clearMsg(el){ el.className = 'msg'; el.textContent = ''; }
@@ -166,13 +156,66 @@ if (!auth || !db){
   submitBtn.disabled = true;
 }
 
-// প্রতিটা ব্রাউজারকে একটা অ্যানোনিমাস পরিচয় দেওয়া হয় (পাসওয়ার্ড ছাড়াই), যাতে
-// সে পরে এসে নিজের আবেদনের অবস্থা চেক করতে পারে।
 function ensureSignedIn(){
   return new Promise((resolve, reject) => {
     if (auth.currentUser){ resolve(auth.currentUser); return; }
     signInAnonymously(auth).then(cred => resolve(cred.user)).catch(reject);
   });
+}
+
+function showAuth(){
+  authView.hidden = false;
+  feedView.hidden = true;
+}
+
+function showFeed(){
+  authView.hidden = true;
+  feedView.hidden = false;
+  loadFeed();
+}
+
+// CEO এর আপলোড করা ছবি/ভিডিও 'posts' কালেকশন থেকে 'order' অনুযায়ী সিরিয়ালে দেখানো হয়
+async function loadFeed(){
+  feedList.innerHTML = '';
+  feedLoading.hidden = false;
+  feedList.appendChild(feedLoading);
+  try {
+    const q = query(collection(db, 'posts'), orderBy('order', 'asc'));
+    const snap = await getDocs(q);
+    feedList.innerHTML = '';
+    if (snap.empty){
+      const empty = document.createElement('div');
+      empty.className = 'post-empty';
+      empty.textContent = 'এখনো কোনো ছবি বা ভিডিও যোগ করা হয়নি।';
+      feedList.appendChild(empty);
+      return;
+    }
+    snap.forEach((d) => {
+      const data = d.data();
+      const card = document.createElement('div');
+      card.className = 'post-card';
+      if (data.type === 'video'){
+        const video = document.createElement('video');
+        video.className = 'post-media';
+        video.controls = true;
+        video.src = data.url || '';
+        card.appendChild(video);
+      } else {
+        const img = document.createElement('img');
+        img.className = 'post-media';
+        img.src = data.url || '';
+        img.alt = '';
+        card.appendChild(img);
+      }
+      feedList.appendChild(card);
+    });
+  } catch (e) {
+    feedList.innerHTML = '';
+    const empty = document.createElement('div');
+    empty.className = 'post-empty';
+    empty.textContent = 'কনটেন্ট লোড করা যায়নি। আবার চেষ্টা করুন।';
+    feedList.appendChild(empty);
+  }
 }
 
 form.addEventListener('submit', async (e) => {
@@ -191,10 +234,12 @@ form.addEventListener('submit', async (e) => {
     await setDoc(doc(db, 'signups', user.uid), {
       name: name,
       email: email,
-      status: 'pending',
       createdAt: serverTimestamp()
     });
-    // onAuthStateChanged বাকি কাজ করবে (pending/accepted ভিউ দেখানো)
+    // অনুমোদনের অপেক্ষা ছাড়াই সাথে সাথেই ফিড পেজ দেখানো হচ্ছে
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'আবেদন করুন';
+    showFeed();
   } catch (err) {
     showMsg(formMsg, 'error', 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।');
     submitBtn.disabled = false;
@@ -202,59 +247,25 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
-document.getElementById('refresh-btn').addEventListener('click', checkStatus);
-document.getElementById('logout-btn-pending').addEventListener('click', resetForm);
-document.getElementById('logout-btn-video').addEventListener('click', resetForm);
-
-function resetForm(){
+document.getElementById('logout-btn-feed').addEventListener('click', () => {
   nameEl.value = '';
   emailEl.value = '';
-  submitBtn.disabled = false;
-  submitBtn.textContent = 'আবেদন করুন';
-  pendingView.hidden = true;
-  videoView.hidden = true;
-  authView.hidden = false;
-}
-
-async function checkStatus(){
-  const user = auth.currentUser;
-  if (!user) return;
-  try {
-    const snap = await getDoc(doc(db, 'signups', user.uid));
-    if (!snap.exists()){
-      authView.hidden = false;
-      pendingView.hidden = true;
-      videoView.hidden = true;
-      return;
-    }
-    const data = snap.data();
-    const status = data.status;
-    authView.hidden = true;
-    if (status === 'accepted'){
-      pendingView.hidden = true;
-      videoView.hidden = false;
-      welcomeLine.textContent = (data.name || '') + ' হিসেবে লগইন করা হয়েছে।';
-    } else {
-      pendingView.hidden = false;
-      videoView.hidden = true;
-    }
-  } catch (e) {
-    // rules ব্লক করলে বা নেটওয়ার্ক সমস্যা হলে — ফর্ম দেখানো নিরাপদ
-    authView.hidden = false;
-    pendingView.hidden = true;
-    videoView.hidden = true;
-  }
-}
+  showAuth();
+});
 
 if (auth && db){
-  onAuthStateChanged(auth, (user) => {
+  onAuthStateChanged(auth, async (user) => {
     submitBtn.disabled = false;
-    if (user){
-      checkStatus();
-    } else {
-      authView.hidden = false;
-      pendingView.hidden = true;
-      videoView.hidden = true;
+    if (!user){ showAuth(); return; }
+    try {
+      const snap = await getDoc(doc(db, 'signups', user.uid));
+      if (snap.exists()){
+        showFeed();
+      } else {
+        showAuth();
+      }
+    } catch (e) {
+      showAuth();
     }
   });
 }
