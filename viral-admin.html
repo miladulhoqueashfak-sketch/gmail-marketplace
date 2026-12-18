@@ -76,8 +76,8 @@ body{
 table{ width:100%; border-collapse:collapse; font-size:.95rem; }
 th,td{ text-align:left; padding:11px 9px; border-bottom:1px solid var(--border); vertical-align:middle; }
 th{ color:var(--muted); font-weight:600; font-size:.84rem; }
-td.email-cell{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-td.name-cell{ max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+td.email-cell{ word-break:break-all; white-space:normal; }
+td.name-cell{ word-break:break-word; white-space:normal; }
 td.link-cell{ max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .admin-wrap{ overflow-x:auto; }
 .accept-btn{
@@ -239,9 +239,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getFirestore, collection, doc, getDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";import { firebaseConfig } from "./firebase-config.js";
 import { $, bn, showMsg, clearMsg, makeBadge } from "./common.js";
 
 const checkingCard = $('checking-card');
@@ -449,17 +447,41 @@ postAddBtn.addEventListener('click', async () => {
   }
 });
 
-// --- নতুন: গ্যালারি থেকে আপলোড (Firebase Storage) ---
+// --- নতুন: গ্যালারি থেকে আপলোড (Cloudinary, ফ্রি) ---
+// নিচের দুটো ঘরে আপনার Cloudinary এর তথ্য বসাতে হবে
+const CLOUDINARY_CLOUD_NAME = 'YOUR_CLOUD_NAME';
+const CLOUDINARY_UPLOAD_PRESET = 'YOUR_UPLOAD_PRESET';
+
 const galleryFile = $('gallery-file'), galleryBtn = $('gallery-upload-btn'), galleryProg = $('gallery-progress');
+
+function uploadToCloudinary(file, onProgress){
+  return new Promise((resolve, reject) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', 'https://api.cloudinary.com/v1_1/' + CLOUDINARY_CLOUD_NAME + '/auto/upload');
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)); };
+    xhr.onload = () => {
+      try {
+        const res = JSON.parse(xhr.responseText);
+        if (xhr.status >= 200 && xhr.status < 300 && res.secure_url) resolve(res);
+        else reject(new Error((res.error && res.error.message) || 'upload failed'));
+      } catch (e) { reject(e); }
+    };
+    xhr.onerror = () => reject(new Error('network'));
+    xhr.send(fd);
+  });
+}
 
 galleryBtn.addEventListener('click', async () => {
   clearMsg($('posts-err'));
   const files = Array.from(galleryFile.files || []);
   if (!files.length){ showMsg($('posts-err'), 'error', 'আগে গ্যালারি থেকে ছবি/ভিডিও বাছুন।'); return; }
 
-  let storage;
-  try { storage = getStorage(); }
-  catch (e) { showMsg($('posts-err'), 'error', 'Storage সংযোগ নেই — firebase-config.js এ storageBucket দিন।'); return; }
+  if (CLOUDINARY_CLOUD_NAME.startsWith('YOUR_') || CLOUDINARY_UPLOAD_PRESET.startsWith('YOUR_')){
+    showMsg($('posts-err'), 'error', 'Cloudinary এর Cloud name ও Upload preset এখনো বসানো হয়নি।'); return;
+  }
 
   galleryBtn.disabled = true;
   galleryFile.disabled = true;
@@ -470,18 +492,10 @@ galleryBtn.addEventListener('click', async () => {
       const isImage = file.type.startsWith('image/');
       if (!isVideo && !isImage){ continue; }
 
-      const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, '_');
-      const path = 'posts/' + Date.now() + '_' + safeName;
-      const task = uploadBytesResumable(sRef(storage, path), file, { contentType: file.type });
-
-      await new Promise((resolve, reject) => {
-        task.on('state_changed', (snap) => {
-          const pct = Math.round(snap.bytesTransferred / snap.totalBytes * 100);
-          galleryProg.textContent = 'আপলোড হচ্ছে (' + bn(done + 1) + '/' + bn(files.length) + ') — ' + bn(pct) + '%';
-        }, reject, resolve);
+      const result = await uploadToCloudinary(file, (pct) => {
+        galleryProg.textContent = 'আপলোড হচ্ছে (' + bn(done + 1) + '/' + bn(files.length) + ') — ' + bn(pct) + '%';
       });
-
-      const url = await getDownloadURL(task.snapshot.ref);
+      const url = result.secure_url;
       const maxOrder = latestPosts.reduce((m, p, idx) => Math.max(m, p.order ?? (idx + 1)), 0);
       await addDoc(collection(db, 'posts'), {
         type: isVideo ? 'video' : 'image',
@@ -495,7 +509,7 @@ galleryBtn.addEventListener('click', async () => {
     galleryProg.textContent = done ? (bn(done) + ' টি ফাইল যোগ হয়েছে ✓') : '';
   } catch (err) {
     galleryProg.textContent = '';
-    showMsg($('posts-err'), 'error', 'আপলোড হয়নি — ইন্টারনেট, Storage rules ও Firebase Storage চালু আছে কিনা দেখুন।');
+    showMsg($('posts-err'), 'error', 'আপলোড হয়নি — ' + (err && err.message ? err.message : 'ইন্টারনেট ও Cloudinary সেটিং দেখুন।'));
   } finally {
     galleryBtn.disabled = false;
     galleryFile.disabled = false;
